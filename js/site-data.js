@@ -10,44 +10,99 @@
 
 const STORAGE_KEY = 'arabsecurity_master_database';
 
-// جلب البيانات الكاملة من الكود الأساسي للمنصة (الكود هو المصدر الأصيل دائماً)
+// حساب بصمة رقمية سريعة لمحتوى الكود في DEFAULT_SITE_DATA
+function computeDefaultCodeHash(defData) {
+    if (!defData) return '';
+    try {
+        const payload = JSON.stringify({
+            c: (defData.courses || []).map(x => (x.id || '') + (x.title || '') + (x.url || '')),
+            t: (defData.tools || []).map(x => (x.id || '') + (x.name || '') + (x.url || '')),
+            s: defData.settings || {},
+            v: defData.version || ''
+        });
+        let hash = 0;
+        for (let i = 0; i < payload.length; i++) {
+            hash = ((hash << 5) - hash) + payload.charCodeAt(i);
+            hash |= 0;
+        }
+        return String(hash);
+    } catch (e) {
+        return '';
+    }
+}
+
+// جلب البيانات الكاملة (يدعم التعديل من لوحة الأدمن والمزامنة السحابية + الكود الأساسي)
 function getSiteData() {
     const defData = (typeof DEFAULT_SITE_DATA !== 'undefined') ? DEFAULT_SITE_DATA : null;
-    if (!defData) return {};
+    const currentCodeHash = computeDefaultCodeHash(defData);
+    const lastCodeHash = localStorage.getItem('arabsec_last_data_hash');
+    const rawData = localStorage.getItem(STORAGE_KEY);
 
-    // أخذ نسخة كاملة من الكود الأساسي دائماً ليكون الكود هو صاحب الكلمة الأولى لجميع الزوار
-    const siteData = JSON.parse(JSON.stringify(defData));
-
-    // جلب عداد الزيارات والإحصائيات فقط من المتصفح لضمان استمرار العداد
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed.statistics) {
-                siteData.statistics = parsed.statistics;
-            }
+    // إذا تم تعديل الكود في default-data.js ولم يكن هناك تفعيل سحابي نشط
+    const firebaseActive = (typeof isFirebaseEnabled === 'function' && isFirebaseEnabled());
+    if (!firebaseActive && defData && currentCodeHash && lastCodeHash && lastCodeHash !== currentCodeHash) {
+        localStorage.setItem('arabsec_last_data_hash', currentCodeHash);
+        const freshData = JSON.parse(JSON.stringify(defData));
+        if (rawData) {
+            try {
+                const old = JSON.parse(rawData);
+                if (old.statistics) freshData.statistics = old.statistics;
+            } catch (e) {}
         }
-    } catch (e) {}
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(freshData));
+        return freshData;
+    }
 
-    return siteData;
+    if (!rawData) {
+        const initialData = JSON.parse(JSON.stringify(defData || {}));
+        if (currentCodeHash) localStorage.setItem('arabsec_last_data_hash', currentCodeHash);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
+        return initialData;
+    }
+
+    try {
+        const parsed = JSON.parse(rawData);
+        const hasValidCourses = parsed.courses && Array.isArray(parsed.courses) && parsed.courses.length > 0;
+        const hasValidTools = parsed.tools && Array.isArray(parsed.tools) && parsed.tools.length > 0;
+        const hasValidSettings = parsed.settings && typeof parsed.settings === 'object';
+
+        if (!hasValidCourses || !hasValidTools || !hasValidSettings) {
+            const merged = Object.assign({}, defData || {}, parsed);
+            if (!hasValidCourses && defData) merged.courses = JSON.parse(JSON.stringify(defData.courses));
+            if (!hasValidTools && defData) merged.tools = JSON.parse(JSON.stringify(defData.tools));
+            if (!hasValidSettings && defData) merged.settings = JSON.parse(JSON.stringify(defData.settings));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            return merged;
+        }
+        return parsed;
+    } catch (e) {
+        console.error("Error reading site data from localStorage", e);
+        return defData ? JSON.parse(JSON.stringify(defData)) : {};
+    }
 }
 
 // حفظ البيانات في المتصفح ومزامنتها سحابياً مع Firebase
-function saveSiteData(data) {
+function saveSiteData(data, syncToCloud = true) {
     try {
+        data.lastUpdated = new Date().toISOString();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         window.dispatchEvent(new Event('siteDataUpdated'));
 
-        // الرفع السحابي الفوري إلى Firebase إذا كان الربط مفعلاً
-        if (typeof isFirebaseEnabled === 'function' && isFirebaseEnabled()) {
+        // الرفع السحابي الفوري إلى Firebase عند تعديل الأدمن (إذا كان الربط مفعلاً)
+        if (syncToCloud && typeof isFirebaseEnabled === 'function' && isFirebaseEnabled()) {
             const db = initFirebase();
             if (db) {
-                db.collection("arabsecurity").doc("master_data").set(data)
+                const cloudPayload = JSON.parse(JSON.stringify(data));
+                cloudPayload._fromCloud = true;
+                db.collection("arabsecurity").doc("master_data").set(cloudPayload)
                     .then(() => {
                         console.log("☁️ تم إرسال وتحديث البيانات في سحابة Firebase بنجاح!");
                     })
                     .catch(err => {
                         console.error("خطأ أثناء الحفظ في Firebase:", err);
+                        if (window.location.pathname.toLowerCase().includes('admin')) {
+                            alert("⚠️ لم يتم الحفظ في السحابة بعد! تأكد من تفعيل Firestore Database في وضع (Test mode) في Firebase.\n\nالخطأ: " + err.message);
+                        }
                     });
             }
         }
@@ -72,12 +127,14 @@ function syncWithCloudDatabase() {
                     const cloudData = doc.data();
                     if (cloudData && cloudData.courses && cloudData.tools) {
                         console.log("☁️ تم استلام تحديث جديد من سحابة Firebase وتطبيقه على الصفحة!");
+                        cloudData._fromCloud = true;
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
                         applyThemeCustomizations();
                         if (typeof initDynamicPagesContent === 'function') {
                             initDynamicPagesContent();
                         }
                         window.dispatchEvent(new Event('siteDataUpdated'));
+                        window.dispatchEvent(new Event('cloudDataSynced'));
                     }
                 }
             }, err => {
@@ -127,7 +184,24 @@ function recordPageVisit(pageName) {
         }
 
         data.statistics.lastUpdated = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-        saveSiteData(data);
+        // حفظ محلي بدون مسح بيانات السحابة، مع زيادة عداد السحابة إن أمكن
+        saveSiteData(data, false);
+
+        if (typeof isFirebaseEnabled === 'function' && isFirebaseEnabled() && typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue) {
+            const db = initFirebase();
+            if (db) {
+                const incUpdate = {
+                    'statistics.totalViews': firebase.firestore.FieldValue.increment(1),
+                    'statistics.lastUpdated': data.statistics.lastUpdated
+                };
+                if (pageName === 'red-team') incUpdate['statistics.redTeamViews'] = firebase.firestore.FieldValue.increment(1);
+                else if (pageName === 'blue-team') incUpdate['statistics.blueTeamViews'] = firebase.firestore.FieldValue.increment(1);
+                else if (pageName === 'basics') incUpdate['statistics.basicsViews'] = firebase.firestore.FieldValue.increment(1);
+                else if (pageName === 'tools') incUpdate['statistics.toolsViews'] = firebase.firestore.FieldValue.increment(1);
+
+                db.collection("arabsecurity").doc("master_data").update(incUpdate).catch(() => {});
+            }
+        }
     } catch (err) {
         console.warn("Could not record page visit", err);
     }
@@ -164,15 +238,37 @@ function applyThemeCustomizations() {
         el.textContent = settings.designerName || "Mostafa Ahmed";
     });
 
-    // تحديث الخلفية إذا كانت مخصصة
+    // تحديث رسائل البريد الإلكتروني في صفحة الدعم إن وجدت
+    if (settings.supportEmail1) {
+        document.querySelectorAll('.dynamic-email-1').forEach(el => { el.textContent = settings.supportEmail1; });
+        document.querySelectorAll('.dynamic-copy-1').forEach(el => { el.setAttribute('data-copy', settings.supportEmail1); });
+        document.querySelectorAll('.dynamic-mailto-1').forEach(el => { el.setAttribute('href', 'mailto:' + settings.supportEmail1); });
+    }
+    if (settings.supportEmail2) {
+        document.querySelectorAll('.dynamic-email-2').forEach(el => { el.textContent = settings.supportEmail2; });
+        document.querySelectorAll('.dynamic-copy-2').forEach(el => { el.setAttribute('data-copy', settings.supportEmail2); });
+        document.querySelectorAll('.dynamic-mailto-2').forEach(el => { el.setAttribute('href', 'mailto:' + settings.supportEmail2); });
+    }
+
+    // تحديث الخلفية حسب النمط المختار
     const bgContainer = document.querySelector('.site-dynamic-bg');
     if (bgContainer) {
         if (settings.bgType === 'custom' && settings.customBgUrl) {
             bgContainer.style.backgroundImage = `radial-gradient(ellipse at center, rgba(14, 8, 26, 0.72) 0%, rgba(8, 4, 15, 0.88) 60%, rgba(5, 2, 10, 0.98) 100%), linear-gradient(180deg, rgba(7, 4, 13, 0.82) 0%, rgba(20, 10, 38, 0.65) 45%, rgba(6, 3, 11, 0.95) 100%), url('${settings.customBgUrl}')`;
             bgContainer.style.backgroundSize = 'cover';
             bgContainer.style.backgroundPosition = 'center';
+        } else if (settings.bgType === 'cyber-grid') {
+            bgContainer.style.backgroundImage = `radial-gradient(circle at 50% 30%, rgba(139, 92, 246, 0.22) 0%, rgba(10, 5, 20, 0.96) 70%), linear-gradient(rgba(139, 92, 246, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(139, 92, 246, 0.08) 1px, transparent 1px)`;
+            bgContainer.style.backgroundSize = '100% 100%, 40px 40px, 40px 40px';
+            bgContainer.style.backgroundPosition = 'center';
+        } else if (settings.bgType === 'kali-emblem') {
+            bgContainer.style.backgroundImage = `radial-gradient(ellipse at center, rgba(14, 8, 26, 0.12) 0%, rgba(8, 4, 15, 0.45) 70%, rgba(5, 2, 10, 0.85) 100%), url('assets/images/kali-bg.jpg')`;
+            bgContainer.style.backgroundSize = 'cover';
+            bgContainer.style.backgroundPosition = 'center';
         } else {
             bgContainer.style.backgroundImage = '';
+            bgContainer.style.backgroundSize = '';
+            bgContainer.style.backgroundPosition = '';
         }
     }
 }

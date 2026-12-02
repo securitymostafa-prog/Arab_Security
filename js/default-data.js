@@ -15,8 +15,8 @@ const DEFAULT_SITE_DATA = {
 
     // إعدادات الموقع العامة
     settings: {
-        siteName: "arabsecurity",
-        siteTitle: "منصة ArabSecurity | المرجع العربي الأول للأمن السيبراني",
+        siteName: "Arab_Security",
+        siteTitle: "منصة Arab_Security | المرجع العربي الأول للأمن السيبراني",
         heroHeadline: "بوابة التميز السيبراني العربية 2027",
         heroSubheadline: "طريقك الشامل لاحتراف اختبار الاختراق (Red Team) والدفاع السيبراني (Blue Team) وأساسيات أمن المعلومات بأقوى الكورسات المعتمدة وأحدث أدوات الأمن السيبراني.",
         designerName: "Mostafa Ahmed",

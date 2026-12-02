@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة تحكم الإدارة الشاملة | ArabSecurity Admin</title>
+    <title>لوحة تحكم الإدارة الشاملة | Arab_Security Admin</title>
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/images/favicon-192.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/images/favicon-48.png">
+    <link rel="shortcut icon" href="favicon.ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/admin.css">
@@ -20,7 +24,7 @@
                 <div class="admin-sidebar-header">
                     <a href="index.html" class="brand-logo" style="font-size:1.35rem;">
                         <div class="brand-icon"><i class="fas fa-shield-virus"></i></div>
-                        <span class="brand-name">ArabSecurity</span>
+                        <span class="brand-name">Arab_Security</span>
                     </a>
                     <div style="margin-top:8px; font-size:0.8rem; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
                         <span style="width:8px; height:8px; border-radius:50%; background:#4ade80; display:inline-block; box-shadow:0 0 8px #4ade80;"></span>
@@ -485,6 +489,9 @@
                         </button>
                         <button class="btn btn-outline" id="syncInitialDataToCloudBtn">
                             <i class="fas fa-cloud-arrow-up"></i> رفع البيانات الحالية إلى السحابة فوراً
+                        </button>
+                        <button class="btn btn-outline" id="downloadFirebaseConfigBtn" style="border-color:rgba(74,222,128,0.5); color:#4ade80;">
+                            <i class="fas fa-download"></i> تحميل ملف firebase-config.js (لرفعه مرة واحدة على GitHub)
                         </button>
                     </div>
                 </div>

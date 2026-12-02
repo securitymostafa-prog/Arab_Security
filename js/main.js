@@ -224,8 +224,13 @@ function initDynamicPagesContent() {
     // 4. صفحة الأدوات (tools.html)
     const toolsContainer = document.getElementById('toolsContainer');
     if (toolsContainer) {
-        renderTools(toolsContainer, siteData.tools);
-        initToolsFilter(toolsContainer, siteData.tools);
+        const activeFilterBtn = document.querySelector('.filter-btn.active');
+        const activeCat = activeFilterBtn ? activeFilterBtn.getAttribute('data-filter') : 'all';
+        const filteredTools = activeCat === 'all'
+            ? siteData.tools
+            : siteData.tools.filter(t => t.category === activeCat);
+        renderTools(toolsContainer, filteredTools);
+        initToolsFilter(toolsContainer);
     }
 }
 
@@ -388,18 +393,21 @@ function renderTools(container, tools) {
 }
 
 // فلترة الأدوات بالتبويبات
-function initToolsFilter(container, allTools) {
+function initToolsFilter(container) {
     const filterBtns = document.querySelectorAll('.filter-btn');
     filterBtns.forEach(btn => {
+        if (btn.dataset.filterBound === 'true') return;
+        btn.dataset.filterBound = 'true';
         btn.addEventListener('click', () => {
             filterBtns.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             const cat = btn.getAttribute('data-filter');
+            const latestTools = (getSiteData().tools || []);
 
             if (cat === 'all') {
-                renderTools(container, allTools);
+                renderTools(container, latestTools);
             } else {
-                const filtered = allTools.filter(t => t.category === cat);
+                const filtered = latestTools.filter(t => t.category === cat);
                 renderTools(container, filtered);
             }
         });

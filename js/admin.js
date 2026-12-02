@@ -85,6 +85,7 @@ function initStatsView() {
     }
 
     updateStatsDisplay();
+    window.addEventListener('cloudDataSynced', updateStatsDisplay);
 
     // زر التحديث وإعادة التشغيل (Refresh)
     if (refreshBtn) {
@@ -167,6 +168,9 @@ function initCoursesManagement() {
     }
 
     renderCoursesTable();
+    window.addEventListener('cloudDataSynced', () => {
+        renderCoursesTable(trackFilter ? trackFilter.value : 'all');
+    });
 
     if (trackFilter) {
         trackFilter.addEventListener('change', (e) => {
@@ -311,6 +315,9 @@ function initToolsManagement() {
     }
 
     renderToolsTable();
+    window.addEventListener('cloudDataSynced', () => {
+        renderToolsTable(categoryFilter ? categoryFilter.value : 'all');
+    });
 
     if (categoryFilter) {
         categoryFilter.addEventListener('change', (e) => {
@@ -665,6 +672,42 @@ function initCloudTab() {
                     syncBtn.disabled = false;
                     syncBtn.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> رفع البيانات الحالية إلى السحابة فوراً';
                 });
+        });
+    }
+
+    // تحميل ملف firebase-config.js جاهزاً لرفعه مرة واحدة على GitHub حتى يقرأ كل الزوار من السحابة
+    const downloadFbBtn = document.getElementById('downloadFirebaseConfigBtn');
+    if (downloadFbBtn) {
+        downloadFbBtn.addEventListener('click', () => {
+            const config = {
+                apiKey: apiKeyInput ? apiKeyInput.value.trim() : '',
+                authDomain: authDomainInput ? authDomainInput.value.trim() : '',
+                projectId: projectIdInput ? projectIdInput.value.trim() : '',
+                storageBucket: projectIdInput && projectIdInput.value.trim() ? `${projectIdInput.value.trim()}.appspot.com` : '',
+                messagingSenderId: "",
+                appId: appIdInput ? appIdInput.value.trim() : ''
+            };
+
+            if (!config.apiKey || !config.projectId) {
+                alert("يرجى إدخال apiKey و projectId أولاً ثم الضغط على هذا الزر.");
+                return;
+            }
+
+            if (typeof generateFirebaseConfigFileContent === 'function') {
+                const fileText = generateFirebaseConfigFileContent(config);
+                const blob = new Blob([fileText], { type: 'application/javascript;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'firebase-config.js';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 150);
+                showToast("تم تحميل ملف firebase-config.js! ضعه في مجلد js وارفعه على GitHub مرة واحدة فقط.");
+            }
         });
     }
 }
