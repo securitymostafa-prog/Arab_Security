@@ -10,15 +10,16 @@
 
 const STORAGE_KEY = 'arabsecurity_master_database';
 
-// حساب بصمة رقمية سريعة لمحتوى الكود في DEFAULT_SITE_DATA
+// حساب بصمة رقمية شاملة لمحتوى الكود في DEFAULT_SITE_DATA لاكتشاف أي تعديل في الكود فور رفعه
 function computeDefaultCodeHash(defData) {
     if (!defData) return '';
     try {
         const payload = JSON.stringify({
-            c: (defData.courses || []).map(x => (x.id || '') + (x.title || '') + (x.url || '')),
-            t: (defData.tools || []).map(x => (x.id || '') + (x.name || '') + (x.url || '')),
+            c: defData.courses || [],
+            t: defData.tools || [],
             s: defData.settings || {},
-            v: defData.version || ''
+            v: defData.version || '',
+            u: defData.lastUpdated || ''
         });
         let hash = 0;
         for (let i = 0; i < payload.length; i++) {
@@ -31,18 +32,19 @@ function computeDefaultCodeHash(defData) {
     }
 }
 
-// جلب البيانات الكاملة (يدعم التعديل من لوحة الأدمن والمزامنة السحابية + الكود الأساسي)
+// جلب البيانات الكاملة (يعمل بتناغم كامل: التعديل من الكود عند الرفع + التعديل الفوري من صفحة الأدمن)
 function getSiteData() {
     const defData = (typeof DEFAULT_SITE_DATA !== 'undefined') ? DEFAULT_SITE_DATA : null;
     const currentCodeHash = computeDefaultCodeHash(defData);
     const lastCodeHash = localStorage.getItem('arabsec_last_data_hash');
     const rawData = localStorage.getItem(STORAGE_KEY);
 
-    // إذا تم تعديل الكود في default-data.js ولم يكن هناك تفعيل سحابي نشط
-    const firebaseActive = (typeof isFirebaseEnabled === 'function' && isFirebaseEnabled());
-    if (!firebaseActive && defData && currentCodeHash && lastCodeHash && lastCodeHash !== currentCodeHash) {
+    // 1. إذا تم تعديل الكود في ملف js/default-data.js ورفعه على GitHub:
+    // يتعرف الموقع فوراً على أن الكود تغيّر ويعتمد تعديلات الكود الجديدة لجميع الزوار!
+    if (defData && currentCodeHash && lastCodeHash !== currentCodeHash) {
         localStorage.setItem('arabsec_last_data_hash', currentCodeHash);
         const freshData = JSON.parse(JSON.stringify(defData));
+        freshData._codeHash = currentCodeHash;
         if (rawData) {
             try {
                 const old = JSON.parse(rawData);
@@ -55,7 +57,10 @@ function getSiteData() {
 
     if (!rawData) {
         const initialData = JSON.parse(JSON.stringify(defData || {}));
-        if (currentCodeHash) localStorage.setItem('arabsec_last_data_hash', currentCodeHash);
+        if (currentCodeHash) {
+            initialData._codeHash = currentCodeHash;
+            localStorage.setItem('arabsec_last_data_hash', currentCodeHash);
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
         return initialData;
     }
@@ -84,7 +89,13 @@ function getSiteData() {
 // حفظ البيانات في المتصفح ومزامنتها سحابياً مع Firebase
 function saveSiteData(data, syncToCloud = true) {
     try {
+        const defData = (typeof DEFAULT_SITE_DATA !== 'undefined') ? DEFAULT_SITE_DATA : null;
+        const currentCodeHash = computeDefaultCodeHash(defData);
         data.lastUpdated = new Date().toISOString();
+        if (currentCodeHash) {
+            data._codeHash = currentCodeHash;
+            localStorage.setItem('arabsec_last_data_hash', currentCodeHash);
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         window.dispatchEvent(new Event('siteDataUpdated'));
 
@@ -94,6 +105,7 @@ function saveSiteData(data, syncToCloud = true) {
             if (db) {
                 const cloudPayload = JSON.parse(JSON.stringify(data));
                 cloudPayload._fromCloud = true;
+                if (currentCodeHash) cloudPayload._codeHash = currentCodeHash;
                 db.collection("arabsecurity").doc("master_data").set(cloudPayload)
                     .then(() => {
                         console.log("☁️ تم إرسال وتحديث البيانات في سحابة Firebase بنجاح!");
@@ -121,11 +133,26 @@ function syncWithCloudDatabase() {
         const db = initFirebase();
         if (!db) return;
 
+        const defData = (typeof DEFAULT_SITE_DATA !== 'undefined') ? DEFAULT_SITE_DATA : null;
+        const currentCodeHash = computeDefaultCodeHash(defData);
+        const isAdminPage = window.location.pathname.toLowerCase().includes('admin');
+
         db.collection("arabsecurity").doc("master_data")
             .onSnapshot(doc => {
                 if (doc.exists) {
                     const cloudData = doc.data();
                     if (cloudData && cloudData.courses && cloudData.tools) {
+                        // إذا تم تعديل الكود في GitHub بعد آخر حفظ في السحابة:
+                        // الكود الجديد يأخذ الأولوية تلقائياً ولا يتم تغطيته ببيانات سحابة أقدم
+                        if (cloudData._codeHash && currentCodeHash && cloudData._codeHash !== currentCodeHash) {
+                            console.log("🔄 تم اكتشاف كود أحدث مرفوع على GitHub! اعتماد بيانات الكود الجديد...");
+                            if (isAdminPage) {
+                                const updatedFromCode = getSiteData();
+                                saveSiteData(updatedFromCode, true);
+                            }
+                            return;
+                        }
+
                         console.log("☁️ تم استلام تحديث جديد من سحابة Firebase وتطبيقه على الصفحة!");
                         cloudData._fromCloud = true;
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
@@ -136,6 +163,13 @@ function syncWithCloudDatabase() {
                         window.dispatchEvent(new Event('siteDataUpdated'));
                         window.dispatchEvent(new Event('cloudDataSynced'));
                     }
+                } else if (isAdminPage) {
+                    // أول تهيئة تلقائية للسحابة عند فتح الأدمن لأول مرة
+                    const current = getSiteData();
+                    const payload = JSON.parse(JSON.stringify(current));
+                    payload._fromCloud = true;
+                    if (currentCodeHash) payload._codeHash = currentCodeHash;
+                    db.collection("arabsecurity").doc("master_data").set(payload).catch(() => {});
                 }
             }, err => {
                 console.warn("ملاحظة مزامنة Firebase:", err.message);
