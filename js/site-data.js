@@ -264,7 +264,7 @@ function applyThemeCustomizations() {
     // تحديث نصوص المصمم والسنة إن وجدت عناصرها
     const yearElements = document.querySelectorAll('.dynamic-year-text');
     yearElements.forEach(el => {
-        el.textContent = settings.heroHeadline || "بوابة التميز السيبراني العربية 2027";
+        el.textContent = settings.heroHeadline || "تعلم الأمن السيبراني";
     });
 
     const designerElements = document.querySelectorAll('.dynamic-designer-name');

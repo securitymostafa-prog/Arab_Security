@@ -463,7 +463,7 @@ function initGeneralSettings() {
     const data = getSiteData();
     const settings = data.settings || DEFAULT_SITE_DATA.settings;
 
-    if (headlineInput) headlineInput.value = settings.heroHeadline || "بوابة التميز السيبراني العربية 2027";
+    if (headlineInput) headlineInput.value = settings.heroHeadline || "تعلم الأمن السيبراني";
     if (designerInput) designerInput.value = settings.designerName || "Mostafa Ahmed";
     if (email1Input) email1Input.value = settings.supportEmail1 || "sa7amostafaahmed@gmail.com";
     if (email2Input) email2Input.value = settings.supportEmail2 || "mostafasecurity@gmail.com";
