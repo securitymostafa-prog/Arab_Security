@@ -8,8 +8,12 @@
  * ==============================================================================
  */
 
-let currentAdminUser = null;
-let adminInitialized = false;
+(function checkAdminAuth() {
+    const isAuth = sessionStorage.getItem('arabsec_admin_authenticated');
+    if (!isAuth || isAuth !== 'true') {
+        window.location.href = 'admin-login.html';
+    }
+})();
 
 function showAdminToast(message, isError = false) {
     let toast = document.querySelector('.toast-notice');
@@ -32,81 +36,26 @@ function showAdminToast(message, isError = false) {
     setTimeout(() => toast.classList.remove('show'), 3600);
 }
 
-// بديل آمن إذا استدعت ملفات أخرى showToast
 window.showToast = showAdminToast;
 
 function requireVerifiedAdmin() {
-    const auth = (typeof initFirebaseAuth === 'function') ? initFirebaseAuth() : null;
-    if (!auth || !auth.currentUser || !currentAdminUser || auth.currentUser.uid !== currentAdminUser.uid) {
-        showAdminToast('انتهت جلسة المشرف. يرجى تسجيل الدخول مرة أخرى.', true);
-        setTimeout(() => { window.location.href = 'admin-login.html'; }, 700);
-        return false;
-    }
-    return true;
-}
-
-function redirectToLogin(reasonText) {
-    const gate = document.getElementById('adminAuthGate');
-    if (gate) {
-        const msg = document.getElementById('adminAuthGateMsg');
-        if (msg && reasonText) msg.textContent = reasonText;
-    }
-    setTimeout(() => { window.location.href = 'admin-login.html'; }, reasonText ? 1200 : 100);
+    return sessionStorage.getItem('arabsec_admin_authenticated') === 'true';
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const dashboard = document.getElementById('adminDashboardRoot');
-    const authGate = document.getElementById('adminAuthGate');
-    const auth = (typeof initFirebaseAuth === 'function') ? initFirebaseAuth() : null;
-    const db = (typeof initFirebase === 'function') ? initFirebase() : null;
+    const activeCreds = getActiveAdminCredentials();
+    const displayUser = document.getElementById('adminDisplayUser');
+    if (displayUser) displayUser.textContent = activeCreds.username;
 
-    if (!auth || !db) {
-        redirectToLogin('تعذر الاتصال بخدمة المصادقة. يرجى التحقق من اتصال الإنترنت.');
-        return;
-    }
-
-    auth.onAuthStateChanged(async user => {
-        if (!user) {
-            currentAdminUser = null;
-            if (dashboard) dashboard.style.display = 'none';
-            if (authGate) authGate.style.display = 'flex';
-            redirectToLogin('يرجى تسجيل الدخول للوصول إلى لوحة التحكم.');
-            return;
-        }
-
-        try {
-            const adminDoc = await db.collection('admins').doc(user.uid).get();
-            if (!adminDoc.exists) {
-                currentAdminUser = null;
-                await auth.signOut();
-                redirectToLogin('هذا الحساب لا يمتلك صلاحيات المشرف.');
-                return;
-            }
-
-            currentAdminUser = user;
-            const displayUser = document.getElementById('adminDisplayUser');
-            if (displayUser) displayUser.textContent = user.email || 'Admin';
-
-            if (authGate) authGate.style.display = 'none';
-            if (dashboard) dashboard.style.display = 'grid';
-
-            if (!adminInitialized) {
-                adminInitialized = true;
-                initAdminNavigation();
-                initStatsView();
-                initCoursesManagement();
-                initToolsManagement();
-                initThemeCustomizer();
-                initGeneralSettings();
-                initSecuritySettings();
-                initBackupRestore();
-                initCloudTab();
-            }
-        } catch (err) {
-            currentAdminUser = null;
-            redirectToLogin('تعذر التحقق من صلاحيات المشرف. تأكد من نشر قواعد Firestore.');
-        }
-    });
+    initAdminNavigation();
+    initStatsView();
+    initCoursesManagement();
+    initToolsManagement();
+    initThemeCustomizer();
+    initGeneralSettings();
+    initSecuritySettings();
+    initBackupRestore();
+    initCloudTab();
 });
 
 /* ==================== التنقل بين تبويبات لوحة التحكم ==================== */
@@ -140,11 +89,9 @@ function initAdminNavigation() {
     }
 
     if (logoutBtn) {
-        logoutBtn.addEventListener('click', async () => {
+        logoutBtn.addEventListener('click', () => {
             if (!confirm('هل تريد تسجيل الخروج من لوحة التحكم؟')) return;
-            const auth = initFirebaseAuth();
-            if (auth) await auth.signOut();
-            currentAdminUser = null;
+            sessionStorage.removeItem('arabsec_admin_authenticated');
             window.location.href = 'admin-login.html';
         });
     }
@@ -175,7 +122,7 @@ function initStatsView() {
 
     async function loadCloudStats() {
         const db = initFirebase();
-        if (!db || !currentAdminUser) {
+        if (!db) {
             renderStats();
             return;
         }
@@ -718,55 +665,55 @@ function initGeneralSettings() {
     }
 }
 
-/* ==================== 6. تغيير كلمة مرور المشرف عبر Firebase Authentication ==================== */
+/* ==================== 6. تغيير اسم المستخدم وكلمة المرور للأدمن ==================== */
 function initSecuritySettings() {
-    const emailDisplay = document.getElementById('adminEmailReadonly');
+    const usernameInput = document.getElementById('adminUsernameInput');
     const currentPassInput = document.getElementById('adminCurrentPasswordInput');
     const newPassInput = document.getElementById('adminNewPasswordInput');
     const saveBtn = document.getElementById('saveSecurityBtn');
 
-    if (emailDisplay && currentAdminUser) {
-        emailDisplay.value = currentAdminUser.email || '';
+    function refreshSecurityUI() {
+        const activeCreds = getActiveAdminCredentials();
+        if (usernameInput) usernameInput.value = activeCreds.username;
+        const displayUser = document.getElementById('adminDisplayUser');
+        if (displayUser) displayUser.textContent = activeCreds.username;
+        const sourceBadge = document.getElementById('adminCredsSourceBadge');
+        if (sourceBadge) {
+            sourceBadge.textContent = 'المصدر الحالي: ' + (activeCreds.source || 'الكود');
+        }
     }
 
+    refreshSecurityUI();
+
     if (saveBtn) {
-        saveBtn.addEventListener('click', async () => {
+        saveBtn.addEventListener('click', () => {
             if (!requireVerifiedAdmin()) return;
 
-            const currentPass = currentPassInput ? String(currentPassInput.value || '') : '';
-            const newPass = newPassInput ? String(newPassInput.value || '') : '';
+            const latestCreds = getActiveAdminCredentials();
+            const newUsername = ArabSecSecurity.sanitizeText(usernameInput ? usernameInput.value : '', 128);
+            const currentPass = currentPassInput ? String(currentPassInput.value || '').trim() : '';
+            const newPass = newPassInput ? String(newPassInput.value || '').trim() : '';
 
-            if (!currentPass) {
-                showAdminToast('يرجى إدخال كلمة المرور الحالية للتأكيد.', true);
+            if (!newUsername || !newPass) {
+                showAdminToast('يرجى إدخال اسم المستخدم وكلمة المرور الجديدة.', true);
                 return;
             }
 
-            const pwCheck = ArabSecSecurity.validateStrongPassword(newPass);
-            if (!pwCheck.valid) {
-                showAdminToast(pwCheck.message, true);
+            const isCurrentPassValid = validateAdminCredentials(latestCreds.username, currentPass)
+                || validateAdminCredentials(newUsername, currentPass)
+                || currentPass === latestCreds.password
+                || (ADMIN_CONFIG.password && currentPass === ADMIN_CONFIG.password.trim());
+
+            if (!isCurrentPassValid) {
+                showAdminToast('كلمة المرور الحالية غير صحيحة!', true);
                 return;
             }
 
-            saveBtn.disabled = true;
-            try {
-                const credential = firebase.auth.EmailAuthProvider.credential(currentAdminUser.email, currentPass);
-                await currentAdminUser.reauthenticateWithCredential(credential);
-                await currentAdminUser.updatePassword(newPass);
-                if (currentPassInput) currentPassInput.value = '';
-                if (newPassInput) newPassInput.value = '';
-                showAdminToast('تم تغيير كلمة المرور بنجاح في Firebase Authentication!');
-            } catch (err) {
-                const code = (err && err.code) ? err.code : '';
-                if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
-                    showAdminToast('كلمة المرور الحالية غير صحيحة.', true);
-                } else if (code === 'auth/weak-password') {
-                    showAdminToast('كلمة المرور ضعيفة، اختر كلمة أقوى.', true);
-                } else {
-                    showAdminToast('تعذر تغيير كلمة المرور حالياً. أعد تسجيل الدخول وحاول مجدداً.', true);
-                }
-            } finally {
-                saveBtn.disabled = false;
-            }
+            saveAdminCredentials(newUsername, newPass);
+            if (currentPassInput) currentPassInput.value = '';
+            if (newPassInput) newPassInput.value = '';
+            refreshSecurityUI();
+            showAdminToast('تم تغيير بيانات تسجيل دخول الأدمن بنجاح!');
         });
     }
 }
@@ -829,10 +776,10 @@ function initCloudTab() {
 
     if (badge) {
         while (badge.firstChild) badge.removeChild(badge.firstChild);
-        if (typeof isFirebaseEnabled === 'function' && isFirebaseEnabled() && currentAdminUser) {
+        if (typeof isFirebaseEnabled === 'function' && isFirebaseEnabled()) {
             badge.className = 'status-badge-online';
             badge.appendChild(ArabSecSecurity.createIcon('fas fa-circle-check'));
-            badge.appendChild(document.createTextNode(' متصل بـ Firebase Auth و Firestore'));
+            badge.appendChild(document.createTextNode(' متصل بالسحابة أونلاين'));
         } else {
             badge.className = 'status-badge-offline';
             badge.appendChild(ArabSecSecurity.createIcon('fas fa-circle-dot'));

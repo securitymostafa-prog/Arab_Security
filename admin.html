@@ -21,16 +21,7 @@
     <!-- خلفية الموقع المتدرجة -->
     <div class="site-dynamic-bg"></div>
 
-    <!-- شاشة التحقق الأمني قبل عرض لوحة التحكم -->
-    <div id="adminAuthGate" class="admin-auth-gate">
-        <div class="admin-auth-gate-card">
-            <i class="fas fa-shield-halved admin-auth-gate-icon"></i>
-            <h2>جاري التحقق من صلاحيات المشرف...</h2>
-            <p id="adminAuthGateMsg">التحقق الآمن عبر Firebase Authentication</p>
-        </div>
-    </div>
-
-    <div class="admin-dashboard-container" id="adminDashboardRoot" style="display:none;">
+    <div class="admin-dashboard-container" id="adminDashboardRoot">
         <!-- القائمة الجانبية (Sidebar) -->
         <aside class="admin-sidebar">
             <div>
@@ -375,21 +366,27 @@
             <div class="admin-tab-pane" id="tabSecurity">
                 <div class="admin-panel-card">
                     <h3 style="color:#ffffff; font-family:var(--font-heading); font-size:1.35rem; margin-bottom:12px;">
-                        <i class="fas fa-lock" style="color:var(--neon-purple); margin-left:8px;"></i> إدارة حساب المشرف وكلمة المرور
+                        <i class="fas fa-lock" style="color:var(--neon-purple); margin-left:8px;"></i> إعدادات تسجيل الدخول وحماية الأدمن
                     </h3>
 
-                    <div class="security-notice-box">
+                    <div style="background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.3); border-radius:12px; padding:16px; margin-bottom:24px; font-size:0.9rem; line-height:1.7;">
                         <div style="color:#ffffff; font-weight:600; margin-bottom:6px;">
-                            <i class="fas fa-shield-check" style="color:#4ade80;"></i> المصادقة محمية عبر Firebase Authentication
+                            <i class="fas fa-folder-open" style="color:var(--neon-purple);"></i> أين توجد كلمة المرور واسم المستخدم في ملفات المشروع؟
                         </div>
-                        <div style="color:var(--text-muted); font-size:0.88rem;">
-                            تم إزالة جميع كلمات المرور الثابتة من ملفات الواجهة الأمامية. يتم التحقق من صلاحيات المشرف عبر خوادم Google Firebase وقواعد أمان Firestore.
+                        <div>ملف الإعدادات هو: <code style="background:rgba(0,0,0,0.4); color:var(--neon-purple); padding:2px 8px; border-radius:4px; direction:ltr; display:inline-block;">js/admin-config.js</code></div>
+                        <div style="color:var(--text-muted); font-size:0.82rem; margin-top:4px;">
+                            يمكنك تعديلها في الملف مباشرة أو تغييرها من النموذج التالي:
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="adminEmailReadonly">البريد الإلكتروني للمشرف الحالي</label>
-                        <input type="email" id="adminEmailReadonly" class="form-control" readonly style="direction:ltr; text-align:right; opacity:0.85;">
+                        <label class="form-label" for="adminUsernameInput" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <span>اسم المستخدم الحالي للأدمن</span>
+                            <span id="adminCredsSourceBadge" style="background:rgba(139,92,246,0.25); color:var(--neon-purple); padding:3px 12px; border-radius:20px; font-size:0.75rem; border:1px solid rgba(139,92,246,0.35);">
+                                المصدر الحالي: جاري الفحص...
+                            </span>
+                        </label>
+                        <input type="text" id="adminUsernameInput" class="form-control" required maxlength="128">
                     </div>
 
                     <div class="form-group">
@@ -398,12 +395,12 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="adminNewPasswordInput">كلمة المرور الجديدة (10 أحرف على الأقل: كبير، صغير، رقم، ورمز)</label>
-                        <input type="password" id="adminNewPasswordInput" class="form-control" required maxlength="128" placeholder="أدخل كلمة مرور قوية وجديدة">
+                        <label class="form-label" for="adminNewPasswordInput">كلمة المرور الجديدة</label>
+                        <input type="password" id="adminNewPasswordInput" class="form-control" required maxlength="128" placeholder="أدخل كلمة المرور الجديدة">
                     </div>
 
                     <button type="button" class="btn btn-primary" id="saveSecurityBtn" style="padding:12px 30px; margin-top:10px;">
-                        <i class="fas fa-key"></i> تحديث كلمة المرور بأمان
+                        <i class="fas fa-key"></i> حفظ بيانات الدخول الجديدة
                     </button>
                 </div>
             </div>
@@ -590,9 +587,8 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Auth + Firestore) -->
+    <!-- Firebase SDK (Firestore) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <script src="js/security.js"></script>
     <script src="js/firebase-config.js"></script>

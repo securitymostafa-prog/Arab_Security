@@ -24,20 +24,20 @@
             <i class="fas fa-user-lock"></i>
         </div>
 
-        <h1 class="login-title">بوابة الإدارة المحمية</h1>
-        <p class="login-subtitle">تسجيل دخول موثّق عبر Firebase Authentication لمشرفي Arab_Security</p>
+        <h1 class="login-title">بوابة الإدارة السرية</h1>
+        <p class="login-subtitle">منطقة محمية لمشرفي ومطوري منصة Arab_Security</p>
 
         <div class="login-alert" id="loginAlert" role="alert" aria-live="polite">
             <i class="fas fa-exclamation-triangle"></i>
-            <span id="loginAlertText">بيانات الدخول غير صحيحة!</span>
+            <span id="loginAlertText">اسم المستخدم أو كلمة المرور غير صحيحة!</span>
         </div>
 
         <form id="adminLoginForm" novalidate>
             <div class="form-group">
-                <label class="form-label" for="loginEmail">البريد الإلكتروني للمشرف</label>
+                <label class="form-label" for="loginUsername">اسم المستخدم</label>
                 <div class="input-with-icon">
-                    <i class="fas fa-envelope"></i>
-                    <input type="email" id="loginEmail" class="form-control" required placeholder="admin@example.com" autocomplete="username" style="direction:ltr; text-align:right;" maxlength="254">
+                    <i class="fas fa-user-shield"></i>
+                    <input type="text" id="loginUsername" class="form-control" required placeholder="أدخل اسم المستخدم" autocomplete="username" maxlength="128">
                 </div>
             </div>
 
@@ -52,10 +52,6 @@
             <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%; padding:14px; margin-top:10px; font-size:1.05rem;">
                 تسجيل الدخول للوحة التحكم
             </button>
-
-            <button type="button" id="forgotPasswordBtn" class="login-reset-link">
-                نسيت كلمة المرور؟ إرسال رابط إعادة التعيين
-            </button>
         </form>
 
         <div class="login-footer-link">
@@ -66,7 +62,6 @@
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <script src="js/security.js"></script>
     <script src="js/firebase-config.js"></script>

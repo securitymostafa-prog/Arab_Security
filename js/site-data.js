@@ -107,11 +107,6 @@ function saveSiteData(data, syncToCloud = true) {
         window.dispatchEvent(new Event('siteDataUpdated'));
 
         if (syncToCloud && typeof isFirebaseEnabled === 'function' && isFirebaseEnabled()) {
-            const user = (typeof getAuthenticatedAdminUser === 'function') ? getAuthenticatedAdminUser() : null;
-            if (!user) {
-                console.warn('تم منع الرفع إلى السحابة لعدم وجود جلسة مشرف موثّقة.');
-                return false;
-            }
             const db = initFirebase();
             if (db) {
                 const cloudPayload = {
@@ -128,7 +123,7 @@ function saveSiteData(data, syncToCloud = true) {
                     .catch(err => {
                         console.error('خطأ أثناء الحفظ في Firebase:', err);
                         if (typeof showToast === 'function') {
-                            showToast('تعذر الحفظ في السحابة: تأكد من صلاحيات المشرف وقواعد Firestore.', true);
+                            showToast('تعذر الحفظ في السحابة: تأكد من قواعد Firestore.', true);
                         }
                         return false;
                     });
