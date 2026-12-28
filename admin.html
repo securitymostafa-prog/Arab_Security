@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' https: data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://www.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="robots" content="noindex, nofollow">
     <title>لوحة تحكم الإدارة الشاملة | Arab_Security Admin</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/images/favicon-192.png">
     <link rel="icon" type="image/png" sizes="48x48" href="assets/images/favicon-48.png">
@@ -17,22 +21,36 @@
     <!-- خلفية الموقع المتدرجة -->
     <div class="site-dynamic-bg"></div>
 
-    <div class="admin-dashboard-container">
+    <!-- شاشة التحقق الأمني قبل عرض لوحة التحكم -->
+    <div id="adminAuthGate" class="admin-auth-gate">
+        <div class="admin-auth-gate-card">
+            <i class="fas fa-shield-halved admin-auth-gate-icon"></i>
+            <h2>جاري التحقق من صلاحيات المشرف...</h2>
+            <p id="adminAuthGateMsg">التحقق الآمن عبر Firebase Authentication</p>
+        </div>
+    </div>
+
+    <div class="admin-dashboard-container" id="adminDashboardRoot" style="display:none;">
         <!-- القائمة الجانبية (Sidebar) -->
         <aside class="admin-sidebar">
             <div>
                 <div class="admin-sidebar-header">
-                    <a href="index.html" class="brand-logo" style="font-size:1.35rem;">
-                        <div class="brand-icon"><i class="fas fa-shield-virus"></i></div>
-                        <span class="brand-name">Arab_Security</span>
-                    </a>
+                    <div class="admin-sidebar-brand-row">
+                        <a href="index.html" class="brand-logo" style="font-size:1.35rem;">
+                            <div class="brand-icon"><i class="fas fa-shield-virus"></i></div>
+                            <span class="brand-name">Arab_Security</span>
+                        </a>
+                        <button type="button" id="adminSidebarToggle" class="admin-sidebar-toggle" aria-label="عرض أو إخفاء قائمة الإدارة">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                    </div>
                     <div style="margin-top:8px; font-size:0.8rem; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
                         <span style="width:8px; height:8px; border-radius:50%; background:#4ade80; display:inline-block; box-shadow:0 0 8px #4ade80;"></span>
                         لوحة تحكم المشرف (محمية)
                     </div>
                 </div>
 
-                <ul class="admin-nav-list">
+                <ul class="admin-nav-list" id="adminNavList">
                     <li class="admin-nav-item active" data-tab="tabStats">
                         <i class="fas fa-chart-line"></i>
                         <span>إحصائيات وزيارات الموقع</span>
@@ -144,7 +162,7 @@
                         <i class="fas fa-chart-pie" style="color:var(--neon-purple); margin-left:8px;"></i> تفاعل الزوار مع المسارات والأدوات
                     </h3>
 
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px;">
+                    <div class="admin-mini-stats-grid">
                         <div style="background:rgba(10,6,18,0.7); border:1px solid rgba(239,68,68,0.3); border-radius:14px; padding:18px;">
                             <div style="color:#fca5a5; font-size:0.85rem; margin-bottom:6px;"><i class="fas fa-user-ninja"></i> مسار الريد تيم</div>
                             <div style="font-size:1.6rem; font-weight:700; color:#ffffff;" id="statRedViews">0</div>
@@ -355,44 +373,37 @@
 
             <!-- ==================== 6. تبويب أمان وحساب الأدمن ==================== -->
             <div class="admin-tab-pane" id="tabSecurity">
-                <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:18px; padding:32px; max-width:760px;">
+                <div class="admin-panel-card">
                     <h3 style="color:#ffffff; font-family:var(--font-heading); font-size:1.35rem; margin-bottom:12px;">
-                        <i class="fas fa-lock" style="color:var(--neon-purple); margin-left:8px;"></i> إعدادات تسجيل الدخول وحماية الأدمن
+                        <i class="fas fa-lock" style="color:var(--neon-purple); margin-left:8px;"></i> إدارة حساب المشرف وكلمة المرور
                     </h3>
 
-                    <!-- توثيق مكان ملف بيانات الدخول كما طلب المستخدم -->
-                    <div style="background:rgba(139,92,246,0.12); border:1px solid rgba(139,92,246,0.3); border-radius:12px; padding:16px; margin-bottom:24px; font-size:0.9rem; line-height:1.7;">
+                    <div class="security-notice-box">
                         <div style="color:#ffffff; font-weight:600; margin-bottom:6px;">
-                            <i class="fas fa-folder-open" style="color:var(--neon-purple);"></i> أين توجد كلمة المرور واسم المستخدم في ملفات المشروع؟
+                            <i class="fas fa-shield-check" style="color:#4ade80;"></i> المصادقة محمية عبر Firebase Authentication
                         </div>
-                        <div>ملف الإعدادات الافتراضية هو: <code style="background:rgba(0,0,0,0.4); color:var(--neon-purple); padding:2px 8px; border-radius:4px; direction:ltr; display:inline-block;">js/admin-config.js</code></div>
-                        <div style="color:var(--text-muted); font-size:0.82rem; margin-top:4px;">
-                            موجودة في السطور 14 و 15 بالملف، ويمكنك أيضاً تغييرها وحفظها مباشرة من النموذج التالي:
+                        <div style="color:var(--text-muted); font-size:0.88rem;">
+                            تم إزالة جميع كلمات المرور الثابتة من ملفات الواجهة الأمامية. يتم التحقق من صلاحيات المشرف عبر خوادم Google Firebase وقواعد أمان Firestore.
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
-                            <span>اسم المستخدم الحالي للأدمن</span>
-                            <span id="adminCredsSourceBadge" style="background:rgba(139,92,246,0.25); color:var(--neon-purple); padding:3px 12px; border-radius:20px; font-size:0.75rem; border:1px solid rgba(139,92,246,0.35);">
-                                المصدر الحالي: جاري الفحص...
-                            </span>
-                        </label>
-                        <input type="text" id="adminUsernameInput" class="form-control" required>
+                        <label class="form-label" for="adminEmailReadonly">البريد الإلكتروني للمشرف الحالي</label>
+                        <input type="email" id="adminEmailReadonly" class="form-control" readonly style="direction:ltr; text-align:right; opacity:0.85;">
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">كلمة المرور الحالية للتأكيد</label>
-                        <input type="password" id="adminCurrentPasswordInput" class="form-control" required placeholder="أدخل كلمة المرور الحالية">
+                        <label class="form-label" for="adminCurrentPasswordInput">كلمة المرور الحالية للتأكيد</label>
+                        <input type="password" id="adminCurrentPasswordInput" class="form-control" required maxlength="128" placeholder="أدخل كلمة المرور الحالية">
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">كلمة المرور الجديدة</label>
-                        <input type="password" id="adminNewPasswordInput" class="form-control" required placeholder="أدخل كلمة المرور الجديدة القوية">
+                        <label class="form-label" for="adminNewPasswordInput">كلمة المرور الجديدة (10 أحرف على الأقل: كبير، صغير، رقم، ورمز)</label>
+                        <input type="password" id="adminNewPasswordInput" class="form-control" required maxlength="128" placeholder="أدخل كلمة مرور قوية وجديدة">
                     </div>
 
-                    <button class="btn btn-primary" id="saveSecurityBtn" style="padding:12px 30px; margin-top:10px;">
-                        <i class="fas fa-key"></i> حفظ بيانات الدخول الجديدة
+                    <button type="button" class="btn btn-primary" id="saveSecurityBtn" style="padding:12px 30px; margin-top:10px;">
+                        <i class="fas fa-key"></i> تحديث كلمة المرور بأمان
                     </button>
                 </div>
             </div>
@@ -418,80 +429,38 @@
                 </div>
             </div>
 
-            <!-- ==================== 8. تبويب الربط السحابي مع Firebase ==================== -->
+            <!-- ==================== 8. تبويب حالة الربط السحابي مع Firebase ==================== -->
             <div class="admin-tab-pane" id="tabCloud">
-                <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:18px; padding:32px; max-width:800px;">
+                <div class="admin-panel-card">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
-                        <h3 style="color:#ffffff; font-family:var(--font-heading); font-size:1.4rem;">
-                            <i class="fas fa-cloud" style="color:var(--neon-purple); margin-left:8px;"></i> الربط بقاعدة بيانات Google Firebase
+                        <h3 style="color:#ffffff; font-family:var(--font-heading); font-size:1.35rem;">
+                            <i class="fas fa-cloud" style="color:var(--neon-purple); margin-left:8px;"></i> حالة الربط السحابي مع Google Firebase
                         </h3>
-                        <div id="firebaseConnectionBadge" style="background:rgba(234,179,8,0.15); color:#facc15; padding:6px 14px; border-radius:20px; font-size:0.85rem; border:1px solid rgba(234,179,8,0.3);">
-                            <i class="fas fa-circle-dot"></i> يعمل محلياً (غير مربوط بالسحابة بعد)
+                        <div id="firebaseConnectionBadge" class="status-badge-offline">
+                            <i class="fas fa-circle-dot"></i> جاري فحص الاتصال...
                         </div>
                     </div>
 
-                    <p style="color:var(--text-secondary); font-size:0.95rem; line-height:1.8; margin-bottom:20px;">
-                        ربط الموقع بـ <strong>Google Firebase (مجاناً 100%)</strong> يجعل أي تعديل أو إضافة تقوم بها من صفحة الأدمن تذهب مباشرة إلى سيرفرات جوجل السحابية، وتظهر فوراً لجميع الناس والزوار في العالم بدون الحاجة لإعادة رفع أي ملفات!
+                    <div class="admin-info-grid">
+                        <div class="admin-info-tile">
+                            <span class="detail-label">Project ID</span>
+                            <strong id="fbProjectIdDisplay" style="direction:ltr; display:inline-block;">-</strong>
+                        </div>
+                        <div class="admin-info-tile">
+                            <span class="detail-label">Auth Domain</span>
+                            <strong id="fbAuthDomainDisplay" style="direction:ltr; display:inline-block;">-</strong>
+                        </div>
+                    </div>
+
+                    <p style="color:var(--text-secondary); font-size:0.94rem; line-height:1.8; margin:20px 0;">
+                        تتم إدارة إعدادات Firebase بأمان عبر ملف <code>js/firebase-config.js</code> فقط لمنع التلاعب من المتصفح. لتشديد الحماية على السيرفر، انشر محتوى ملف <code>firestore.rules</code> داخل
+                        <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" style="color:var(--neon-purple); text-decoration:underline;">Firebase Console</a>
+                        كما هو موضح في دليل <code>SECURITY_SETUP.md</code>.
                     </p>
 
-                    <div style="background:rgba(10,6,18,0.8); border:1px solid rgba(139,92,246,0.25); border-radius:14px; padding:20px; margin-bottom:26px;">
-                        <h4 style="color:#ffffff; font-family:var(--font-heading); margin-bottom:12px; font-size:1.05rem;">
-                            <i class="fas fa-list-check" style="color:var(--neon-purple);"></i> خطوات الحصول على كود الربط المجاني (في دقيقتين):
-                        </h4>
-                        <ol style="color:var(--text-muted); padding-right:20px; line-height:1.9; font-size:0.9rem;">
-                            <li>ادخل إلى موقع <a href="https://console.firebase.google.com/" target="_blank" style="color:var(--neon-purple); text-decoration:underline;">console.firebase.google.com</a> وسجل بحساب جوجل.</li>
-                            <li>اضغط على <strong>Create a project</strong> واكتب اسم المشروع (مثلاً: <code>arabsecurity</code>).</li>
-                            <li>اضغط على علامة الويب <strong>&lt;/&gt;</strong> واضغط <strong>Register app</strong>.</li>
-                            <li>انسخ كود <code>const firebaseConfig = { ... }</code> والصقه في المربع أدناه!</li>
-                            <li>من القائمة الجانبية في فايربيس اضغط <strong>Firestore Database</strong> ثم <strong>Create database</strong> واضغط التالي في وضع (Start in test mode).</li>
-                        </ol>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label">
-                            <i class="fas fa-paste" style="color:var(--neon-purple);"></i> الصق كود firebaseConfig هنا مباشرة:
-                        </label>
-                        <textarea id="firebaseConfigPasteInput" class="form-control" rows="5" placeholder="const firebaseConfig = {
-    apiKey: 'AIzaSy...',
-    authDomain: 'arabsecurity.firebaseapp.com',
-    projectId: 'arabsecurity',
-    ...
-};" style="direction:ltr; font-family:monospace; font-size:0.85rem;"></textarea>
-                        <div style="margin-top:8px;">
-                            <button type="button" class="btn btn-outline btn-sm" id="autoParseFirebaseConfigBtn">
-                                <i class="fas fa-wand-magic-sparkles"></i> استخراج الإعدادات تلقائياً من الكود
-                            </button>
-                        </div>
-                    </div>
-
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px;">
-                        <div class="form-group">
-                            <label class="form-label">API Key</label>
-                            <input type="text" id="fbApiKey" class="form-control" style="direction:ltr;">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Project ID</label>
-                            <input type="text" id="fbProjectId" class="form-control" style="direction:ltr;">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Auth Domain</label>
-                            <input type="text" id="fbAuthDomain" class="form-control" style="direction:ltr;">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">App ID</label>
-                            <input type="text" id="fbAppId" class="form-control" style="direction:ltr;">
-                        </div>
-                    </div>
-
-                    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:24px;">
-                        <button class="btn btn-primary" id="saveFirebaseConfigBtn">
-                            <i class="fas fa-plug"></i> حفظ وتفعيل الربط السحابي
-                        </button>
-                        <button class="btn btn-outline" id="syncInitialDataToCloudBtn">
-                            <i class="fas fa-cloud-arrow-up"></i> رفع البيانات الحالية إلى السحابة فوراً
-                        </button>
-                        <button class="btn btn-outline" id="downloadFirebaseConfigBtn" style="border-color:rgba(74,222,128,0.5); color:#4ade80;">
-                            <i class="fas fa-download"></i> تحميل ملف firebase-config.js (لرفعه مرة واحدة على GitHub)
+                    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary" id="syncInitialDataToCloudBtn">
+                            <i class="fas fa-cloud-arrow-up"></i> مزامنة البيانات الحالية إلى السحابة
                         </button>
                     </div>
                 </div>
@@ -621,19 +590,15 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (للمزامنة السحابية الحية) -->
+    <!-- Firebase SDK (Auth + Firestore) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="js/security.js"></script>
     <script src="js/firebase-config.js"></script>
     <script src="js/admin-config.js"></script>
     <script src="js/default-data.js"></script>
     <script src="js/site-data.js"></script>
     <script src="js/admin.js"></script>
-    <script>
-        // إظهار اسم الأدمن النشط
-        const creds = getActiveAdminCredentials();
-        const displayUser = document.getElementById('adminDisplayUser');
-        if (displayUser) displayUser.textContent = creds.username;
-    </script>
 </body>
 </html>

@@ -1,8 +1,9 @@
 /**
  * ==============================================================================
- * السكربت الرئيسي لتفاعلات منصة ArabSecurity (Main UI Script)
+ * السكربت الرئيسي لتفاعلات منصة Arab_Security (js/main.js)
  * ==============================================================================
- * يشمل إدارة القوائم، البحث السريع (/admin)، أزرار النسخ، وعرض المحتوى الديناميكي
+ * تم تأمينه بالكامل ضد Stored XSS باستخدام إنشاء عناصر DOM آمن (textContent /
+ * createElement) بدون أي innerHTML لبيانات المستخدم أو قاعدة البيانات.
  * ==============================================================================
  */
 
@@ -19,16 +20,38 @@ function initNavigation() {
     const navLinks = document.querySelector('.nav-links');
 
     if (mobileBtn && navLinks) {
+        mobileBtn.setAttribute('aria-expanded', 'false');
         mobileBtn.addEventListener('click', () => {
-            navLinks.classList.toggle('active');
+            const isOpen = navLinks.classList.toggle('active');
+            mobileBtn.setAttribute('aria-expanded', String(isOpen));
             const icon = mobileBtn.querySelector('i');
             if (icon) {
-                if (navLinks.classList.contains('active')) {
-                    icon.classList.remove('fa-bars');
-                    icon.classList.add('fa-times');
-                } else {
-                    icon.classList.remove('fa-times');
+                icon.classList.toggle('fa-bars', !isOpen);
+                icon.classList.toggle('fa-times', isOpen);
+            }
+        });
+
+        // إغلاق القائمة عند الضغط على رابط أو خارجها
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+                mobileBtn.setAttribute('aria-expanded', 'false');
+                const icon = mobileBtn.querySelector('i');
+                if (icon) {
                     icon.classList.add('fa-bars');
+                    icon.classList.remove('fa-times');
+                }
+            });
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!navLinks.contains(e.target) && !mobileBtn.contains(e.target) && navLinks.classList.contains('active')) {
+                navLinks.classList.remove('active');
+                mobileBtn.setAttribute('aria-expanded', 'false');
+                const icon = mobileBtn.querySelector('i');
+                if (icon) {
+                    icon.classList.add('fa-bars');
+                    icon.classList.remove('fa-times');
                 }
             }
         });
@@ -56,108 +79,117 @@ function initSearchModal() {
         modal.classList.remove('active');
     }
 
-    if (triggerBtn) {
-        triggerBtn.addEventListener('click', openModal);
-    }
-
-    if (closeBtn) {
-        closeBtn.addEventListener('click', closeModal);
-    }
+    if (triggerBtn) triggerBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
 
     modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal();
     });
 
-    // اختصار لوحة المفاتيح: Ctrl + K أو Esc
     document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
             e.preventDefault();
-            if (modal.classList.contains('active')) {
-                closeModal();
-            } else {
-                openModal();
-            }
+            modal.classList.contains('active') ? closeModal() : openModal();
         }
         if (e.key === 'Escape' && modal.classList.contains('active')) {
             closeModal();
         }
     });
 
-    // البحث التفاعلي والتعامل مع كتابة /admin
     searchInput.addEventListener('input', (e) => {
-        const query = e.target.value.trim().toLowerCase();
+        const query = ArabSecSecurity.sanitizeText(e.target.value, 80).toLowerCase();
         renderQuickSearchItems(query);
     });
 
     searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
-            const val = searchInput.value.trim().toLowerCase();
+            const val = ArabSecSecurity.sanitizeText(searchInput.value, 80).toLowerCase();
             if (val === '/admin' || val === 'admin') {
-                window.location.href = 'admin.html';
+                window.location.href = 'admin-login.html';
             }
         }
     });
 
+    function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+    }
+
     function renderQuickSearchItems(query) {
         if (!resultsContainer) return;
-        resultsContainer.innerHTML = '';
+        clearNode(resultsContainer);
 
-        // إذا كتب المستخدم /admin أو admin في البحث
         if (query === '/admin' || query === 'admin' || query.startsWith('/ad')) {
             const adminItem = document.createElement('li');
             adminItem.className = 'search-result-item highlighted';
-            adminItem.innerHTML = `
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <i class="fas fa-shield-alt" style="color:var(--neon-purple); font-size:1.2rem;"></i>
-                    <div>
-                        <strong style="color:#ffffff;">لوحة تحكم الإدارة السرية (/admin)</strong>
-                        <div style="font-size:0.8rem; color:var(--text-muted);">انقر للدخول إلى لوحة تحكم وإدارة الموقع</div>
-                    </div>
-                </div>
-                <span class="search-kbd">Enter ↵</span>
-            `;
+
+            const leftWrap = document.createElement('div');
+            leftWrap.className = 'search-item-left';
+            const icon = ArabSecSecurity.createIcon('fas fa-shield-alt search-item-icon-neon');
+            const textWrap = document.createElement('div');
+            const strong = document.createElement('strong');
+            strong.className = 'search-item-title-white';
+            strong.textContent = 'لوحة تحكم الإدارة (/admin)';
+            const sub = document.createElement('div');
+            sub.className = 'search-item-sub';
+            sub.textContent = 'تسجيل دخول المشرف الموثّق';
+            textWrap.appendChild(strong);
+            textWrap.appendChild(sub);
+            leftWrap.appendChild(icon);
+            leftWrap.appendChild(textWrap);
+
+            const kbd = document.createElement('span');
+            kbd.className = 'search-kbd';
+            kbd.textContent = 'Enter ↵';
+
+            adminItem.appendChild(leftWrap);
+            adminItem.appendChild(kbd);
             adminItem.addEventListener('click', () => {
-                window.location.href = 'admin.html';
+                window.location.href = 'admin-login.html';
             });
             resultsContainer.appendChild(adminItem);
             return;
         }
 
-        // عناصر البحث الافتراضية
         const quickLinks = [
-            { title: "مسار الريد تيم (Red Team)", url: "red-team.html", icon: "fa-user-ninja", category: "مسارات" },
-            { title: "مسار البلو تيم (Blue Team)", url: "blue-team.html", icon: "fa-shield-halved", category: "مسارات" },
-            { title: "مسار الأساسيات (البرمجة، الأنظمة، الشبكات)", url: "basics.html", icon: "fa-graduation-cap", category: "مسارات" },
-            { title: "مكتبة أدوات الأمن السيبراني", url: "tools.html", icon: "fa-toolbox", category: "أدوات" },
-            { title: "دعم المنصة والتواصل", url: "support.html", icon: "fa-headset", category: "دعم" },
-            { title: "حول المنصة والمطور مصطفى أحمد", url: "about.html", icon: "fa-circle-info", category: "معلومات" }
+            { title: 'مسار الريد تيم (Red Team)', url: 'red-team.html', icon: 'fa-user-ninja', category: 'مسارات' },
+            { title: 'مسار البلو تيم (Blue Team)', url: 'blue-team.html', icon: 'fa-shield-halved', category: 'مسارات' },
+            { title: 'مسار الأساسيات (البرمجة، الأنظمة، الشبكات)', url: 'basics.html', icon: 'fa-graduation-cap', category: 'مسارات' },
+            { title: 'مكتبة أدوات الأمن السيبراني', url: 'tools.html', icon: 'fa-toolbox', category: 'أدوات' },
+            { title: 'دعم المنصة والتواصل', url: 'support.html', icon: 'fa-headset', category: 'دعم' },
+            { title: 'حول المنصة والمطور مصطفى أحمد', url: 'about.html', icon: 'fa-circle-info', category: 'معلومات' }
         ];
 
-        const filtered = query 
+        const filtered = query
             ? quickLinks.filter(item => item.title.toLowerCase().includes(query) || item.category.toLowerCase().includes(query))
             : quickLinks;
 
         if (filtered.length === 0) {
-            resultsContainer.innerHTML = `
-                <li style="padding:16px; text-align:center; color:var(--text-muted);">
-                    لا توجد نتائج مطابقة، جرب كتابة <code>/admin</code> للوصول للوحة التحكم.
-                </li>
-            `;
+            const empty = document.createElement('li');
+            empty.className = 'search-empty-state';
+            empty.textContent = 'لا توجد نتائج مطابقة، جرب كلمة أخرى أو اكتب /admin.';
+            resultsContainer.appendChild(empty);
             return;
         }
 
         filtered.forEach(item => {
             const li = document.createElement('li');
             li.className = 'search-result-item';
-            li.innerHTML = `
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <i class="fas ${item.icon}" style="color:var(--primary-purple);"></i>
-                    <span>${item.title}</span>
-                </div>
-                <span style="font-size:0.75rem; color:var(--text-muted);">${item.category}</span>
-            `;
+
+            const leftWrap = document.createElement('div');
+            leftWrap.className = 'search-item-left';
+            leftWrap.appendChild(ArabSecSecurity.createIcon('fas ' + item.icon + ' search-item-icon'));
+            const titleSpan = document.createElement('span');
+            titleSpan.textContent = item.title;
+            leftWrap.appendChild(titleSpan);
+
+            const catSpan = document.createElement('span');
+            catSpan.className = 'search-item-cat';
+            catSpan.textContent = item.category;
+
+            li.appendChild(leftWrap);
+            li.appendChild(catSpan);
             li.addEventListener('click', () => {
-                window.location.href = item.url;
+                window.location.href = ArabSecSecurity.sanitizeUrl(item.url, { allowRelative: true, fallback: 'index.html' });
             });
             resultsContainer.appendChild(li);
         });
@@ -166,233 +198,282 @@ function initSearchModal() {
 
 /* ==================== زر النسخ التفاعلي (Copy Buttons) ==================== */
 function initCopyButtons() {
-    const copyBtns = document.querySelectorAll('.copy-btn');
-    copyBtns.forEach(btn => {
+    document.querySelectorAll('.copy-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            const textToCopy = btn.getAttribute('data-copy');
-            if (textToCopy) {
-                navigator.clipboard.writeText(textToCopy).then(() => {
-                    showToast(`تم نسخ: ${textToCopy}`);
-                }).catch(() => {
-                    showToast("تم النسخ بنجاح");
-                });
+            const textToCopy = ArabSecSecurity.sanitizeText(btn.getAttribute('data-copy'), 254);
+            if (!textToCopy) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy)
+                    .then(() => showToast('تم نسخ: ' + textToCopy))
+                    .catch(() => showToast('تعذر النسخ تلقائياً، يرجى النسخ يدوياً.', true));
+            } else {
+                showToast('المتصفح لا يدعم النسخ التلقائي، يرجى النسخ يدوياً.', true);
             }
         });
     });
 }
 
-/* ==================== عرض الإشعارات المنبثقة (Toast Notification) ==================== */
-function showToast(message) {
+/* ==================== عرض الإشعارات المنبثقة الآمن (Toast) ==================== */
+let toastTimer = null;
+function showToast(message, isError = false) {
     let toast = document.querySelector('.toast-notice');
     if (!toast) {
         toast = document.createElement('div');
         toast.className = 'toast-notice';
+        toast.setAttribute('role', 'status');
+        toast.setAttribute('aria-live', 'polite');
         document.body.appendChild(toast);
     }
-    toast.innerHTML = `<i class="fas fa-check-circle" style="color:var(--neon-purple);"></i> ${message}`;
+
+    while (toast.firstChild) toast.removeChild(toast.firstChild);
+    const icon = ArabSecSecurity.createIcon(isError ? 'fas fa-exclamation-triangle' : 'fas fa-check-circle');
+    icon.style.color = isError ? '#f87171' : 'var(--neon-purple)';
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = String(message ?? '');
+    toast.appendChild(icon);
+    toast.appendChild(msgSpan);
+
+    toast.classList.toggle('toast-error', isError);
     toast.classList.add('show');
-    setTimeout(() => {
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
         toast.classList.remove('show');
-    }, 3200);
+    }, 3400);
 }
 
-/* ==================== عرض المحتوى الديناميكي للصفحات ==================== */
+/* ==================== عرض المحتوى الديناميكي الآمن ==================== */
 function initDynamicPagesContent() {
     const siteData = getSiteData();
+    const courses = Array.isArray(siteData.courses) ? siteData.courses : [];
+    const tools = Array.isArray(siteData.tools) ? siteData.tools : [];
 
-    // 1. صفحة الريد تيم (red-team.html)
     const redTeamContainer = document.getElementById('redTeamCoursesContainer');
     if (redTeamContainer) {
-        const redCourses = siteData.courses.filter(c => c.track === 'red-team');
-        renderRedTeamCourses(redTeamContainer, redCourses);
+        renderCourseSections(redTeamContainer, courses.filter(c => c.track === 'red-team'), [
+            { key: 'beginner', title: 'المستوى الأول: المبتدئ (Beginner)', icon: 'fa-layer-group' },
+            { key: 'intermediate', title: 'المستوى الثاني: المتوسط (Intermediate)', icon: 'fa-layer-group' },
+            { key: 'advanced', title: 'المستوى الثالث: المتقدم (Advanced)', icon: 'fa-layer-group' }
+        ]);
     }
 
-    // 2. صفحة البلو تيم (blue-team.html)
     const blueTeamContainer = document.getElementById('blueTeamCoursesContainer');
     if (blueTeamContainer) {
-        const blueCourses = siteData.courses.filter(c => c.track === 'blue-team');
-        renderBlueTeamCourses(blueTeamContainer, blueCourses);
+        renderCourseSections(blueTeamContainer, courses.filter(c => c.track === 'blue-team'), [
+            { key: 'beginner', title: 'المستوى الأول: المبتدئ (Blue Team Fundamentals & SOC)', icon: 'fa-shield-halved' },
+            { key: 'intermediate', title: 'المستوى الثاني: المتوسط (Digital Forensics & Incident Response)', icon: 'fa-shield-halved' },
+            { key: 'advanced', title: 'المستوى الثالث: المتقدم (Advanced Threat Hunting & SIEM)', icon: 'fa-shield-halved' }
+        ]);
     }
 
-    // 3. صفحة الأساسيات (basics.html)
     const basicsContainer = document.getElementById('basicsCoursesContainer');
     if (basicsContainer) {
-        const basicsCourses = siteData.courses.filter(c => c.track === 'basics');
-        renderBasicsCourses(basicsContainer, basicsCourses);
+        renderCourseSections(basicsContainer, courses.filter(c => c.track === 'basics'), [
+            { key: 'step-1', title: 'الخطوة الأولى: البرمجة (Programming)', icon: 'fa-code' },
+            { key: 'step-2', title: 'الخطوة الثانية: أنظمة التشغيل (Operating Systems)', icon: 'fa-terminal' },
+            { key: 'step-3', title: 'الخطوة الثالثة: الشبكات (Networks)', icon: 'fa-network-wired' },
+            { key: 'step-4', title: 'الخطوة الرابعة: أساسيات الأمن السيبراني (Cybersecurity Basics)', icon: 'fa-lock' }
+        ]);
     }
 
-    // 4. صفحة الأدوات (tools.html)
     const toolsContainer = document.getElementById('toolsContainer');
     if (toolsContainer) {
         const activeFilterBtn = document.querySelector('.filter-btn.active');
         const activeCat = activeFilterBtn ? activeFilterBtn.getAttribute('data-filter') : 'all';
-        const filteredTools = activeCat === 'all'
-            ? siteData.tools
-            : siteData.tools.filter(t => t.category === activeCat);
+        const filteredTools = activeCat === 'all' ? tools : tools.filter(t => t.category === activeCat);
         renderTools(toolsContainer, filteredTools);
         initToolsFilter(toolsContainer);
     }
 }
 
-// إنشاء قالب بطاقة الكورس
-function createCourseCardHTML(course) {
-    const tagsHTML = (course.tags || []).map(t => `<span class="course-tag">${t}</span>`).join('');
-    return `
-        <div class="course-card" data-course-id="${course.id}">
-            <div class="course-header">
-                <div class="course-title-wrap">
-                    <span class="course-abbrev-badge">${course.abbreviation || 'Course'}</span>
-                    <h3 class="course-title">${course.title}</h3>
-                </div>
-                <span class="badge" style="background:rgba(139,92,246,0.15); color:var(--neon-purple); padding:6px 14px; border-radius:20px; font-size:0.82rem; border:1px solid rgba(139,92,246,0.3);">
-                    ${course.badge || 'معتمد'}
-                </span>
-            </div>
+function createDetailItem(iconClass, labelText, valueText) {
+    const item = document.createElement('div');
+    item.className = 'course-detail-item';
+    item.appendChild(ArabSecSecurity.createIcon(iconClass));
 
-            <div class="course-details-grid">
-                <div class="course-detail-item">
-                    <i class="fas fa-chalkboard-user"></i>
-                    <div>
-                        <div class="detail-label">المدرب / المهندس:</div>
-                        <div class="detail-value">${course.instructor}</div>
-                    </div>
-                </div>
-                <div class="course-detail-item">
-                    <i class="fas fa-clock"></i>
-                    <div>
-                        <div class="detail-label">مدة ومستوى الكورس:</div>
-                        <div class="detail-value">${course.duration}</div>
-                    </div>
-                </div>
-                <div class="course-detail-item">
-                    <i class="fas fa-bookmark"></i>
-                    <div>
-                        <div class="detail-label">الاسم المختصر:</div>
-                        <div class="detail-value">${course.abbreviation}</div>
-                    </div>
-                </div>
-            </div>
+    const wrap = document.createElement('div');
+    const label = document.createElement('div');
+    label.className = 'detail-label';
+    label.textContent = labelText;
+    const value = document.createElement('div');
+    value.className = 'detail-value';
+    value.textContent = valueText || '';
+    wrap.appendChild(label);
+    wrap.appendChild(value);
 
-            <p class="course-desc">${course.description}</p>
-
-            <div class="course-actions">
-                <div class="course-tags">${tagsHTML}</div>
-                <a href="${course.url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                    <i class="fas fa-play-circle"></i> بدء دراسة الكورس الآن
-                </a>
-            </div>
-        </div>
-    `;
+    item.appendChild(wrap);
+    return item;
 }
 
-// عرض كورسات الريد تيم
-function renderRedTeamCourses(container, courses) {
-    container.innerHTML = '';
-    const levels = [
-        { key: 'beginner', title: 'المستوى الأول: المبتدئ (Beginner)' },
-        { key: 'intermediate', title: 'المستوى الثاني: المتوسط (Intermediate)' },
-        { key: 'advanced', title: 'المستوى الثالث: المتقدم (Advanced)' }
-    ];
+function createCourseCardElement(course) {
+    const card = document.createElement('div');
+    card.className = 'course-card';
+    card.setAttribute('data-course-id', course.id || '');
 
-    levels.forEach(lvl => {
-        const lvlCourses = courses.filter(c => c.level === lvl.key);
-        if (lvlCourses.length > 0) {
-            const section = document.createElement('div');
-            section.className = 'courses-level-section';
-            section.innerHTML = `
-                <div class="section-level-badge">
-                    <i class="fas fa-layer-group"></i> ${lvl.title}
-                </div>
-                ${lvlCourses.map(c => createCourseCardHTML(c)).join('')}
-            `;
-            container.appendChild(section);
-        }
+    const header = document.createElement('div');
+    header.className = 'course-header';
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'course-title-wrap';
+
+    const abbrev = document.createElement('span');
+    abbrev.className = 'course-abbrev-badge';
+    abbrev.textContent = course.abbreviation || 'Course';
+
+    const title = document.createElement('h3');
+    title.className = 'course-title';
+    title.textContent = course.title || '';
+
+    titleWrap.appendChild(abbrev);
+    titleWrap.appendChild(title);
+
+    const badge = document.createElement('span');
+    badge.className = 'course-status-badge';
+    badge.textContent = course.badge || 'معتمد';
+
+    header.appendChild(titleWrap);
+    header.appendChild(badge);
+
+    const detailsGrid = document.createElement('div');
+    detailsGrid.className = 'course-details-grid';
+    detailsGrid.appendChild(createDetailItem('fas fa-chalkboard-user', 'المدرب / المهندس:', course.instructor));
+    detailsGrid.appendChild(createDetailItem('fas fa-clock', 'مدة ومستوى الكورس:', course.duration));
+    detailsGrid.appendChild(createDetailItem('fas fa-bookmark', 'الاسم المختصر:', course.abbreviation));
+
+    const desc = document.createElement('p');
+    desc.className = 'course-desc';
+    desc.textContent = course.description || '';
+
+    const actions = document.createElement('div');
+    actions.className = 'course-actions';
+
+    const tagsWrap = document.createElement('div');
+    tagsWrap.className = 'course-tags';
+    (course.tags || []).forEach(t => {
+        const tag = document.createElement('span');
+        tag.className = 'course-tag';
+        tag.textContent = t;
+        tagsWrap.appendChild(tag);
     });
+
+    const safeHref = ArabSecSecurity.sanitizeUrl(course.url, { fallback: '#' });
+    const link = document.createElement('a');
+    link.className = 'btn btn-primary';
+    link.href = safeHref;
+    if (safeHref !== '#') {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+    }
+    link.appendChild(ArabSecSecurity.createIcon('fas fa-play-circle'));
+    link.appendChild(document.createTextNode(' بدء دراسة الكورس الآن'));
+
+    actions.appendChild(tagsWrap);
+    actions.appendChild(link);
+
+    card.appendChild(header);
+    card.appendChild(detailsGrid);
+    card.appendChild(desc);
+    card.appendChild(actions);
+    return card;
 }
 
-// عرض كورسات البلو تيم
-function renderBlueTeamCourses(container, courses) {
-    container.innerHTML = '';
-    const levels = [
-        { key: 'beginner', title: 'المستوى الأول: المبتدئ (Blue Team Fundamentals & SOC)' },
-        { key: 'intermediate', title: 'المستوى الثاني: المتوسط (Digital Forensics & Incident Response)' },
-        { key: 'advanced', title: 'المستوى الثالث: المتقدم (Advanced Threat Hunting & SIEM)' }
-    ];
+function renderCourseSections(container, courses, groups) {
+    while (container.firstChild) container.removeChild(container.firstChild);
 
-    levels.forEach(lvl => {
-        const lvlCourses = courses.filter(c => c.level === lvl.key);
-        if (lvlCourses.length > 0) {
-            const section = document.createElement('div');
-            section.className = 'courses-level-section';
-            section.innerHTML = `
-                <div class="section-level-badge">
-                    <i class="fas fa-shield-halved"></i> ${lvl.title}
-                </div>
-                ${lvlCourses.map(c => createCourseCardHTML(c)).join('')}
-            `;
-            container.appendChild(section);
-        }
+    let renderedCount = 0;
+    groups.forEach(group => {
+        const groupCourses = courses.filter(c => c.level === group.key);
+        if (groupCourses.length === 0) return;
+
+        const section = document.createElement('div');
+        section.className = 'courses-level-section';
+
+        const levelBadge = document.createElement('div');
+        levelBadge.className = 'section-level-badge';
+        levelBadge.appendChild(ArabSecSecurity.createIcon('fas ' + group.icon));
+        levelBadge.appendChild(document.createTextNode(' ' + group.title));
+        section.appendChild(levelBadge);
+
+        groupCourses.forEach(course => {
+            section.appendChild(createCourseCardElement(course));
+        });
+
+        container.appendChild(section);
+        renderedCount += groupCourses.length;
     });
+
+    if (renderedCount === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-grid-state';
+        empty.textContent = 'لا توجد كورسات متاحة حالياً في هذا المسار.';
+        container.appendChild(empty);
+    }
 }
 
-// عرض مسار الأساسيات (4 خطوات)
-function renderBasicsCourses(container, courses) {
-    container.innerHTML = '';
-    const steps = [
-        { key: 'step-1', title: 'الخطوة الأولى: البرمجة (Programming)', icon: 'fa-code' },
-        { key: 'step-2', title: 'الخطوة الثانية: أنظمة التشغيل (Operating Systems)', icon: 'fa-terminal' },
-        { key: 'step-3', title: 'الخطوة الثالثة: الشبكات (Networks)', icon: 'fa-network-wired' },
-        { key: 'step-4', title: 'الخطوة الرابعة: أساسيات الأمن السيبراني (Cybersecurity Basics)', icon: 'fa-lock' }
-    ];
-
-    steps.forEach(step => {
-        const stepCourses = courses.filter(c => c.level === step.key);
-        if (stepCourses.length > 0) {
-            const section = document.createElement('div');
-            section.className = 'courses-level-section';
-            section.innerHTML = `
-                <div class="section-level-badge">
-                    <i class="fas ${step.icon}"></i> ${step.title}
-                </div>
-                ${stepCourses.map(c => createCourseCardHTML(c)).join('')}
-            `;
-            container.appendChild(section);
-        }
-    });
-}
-
-// عرض الأدوات (tools.html)
 function renderTools(container, tools) {
-    container.innerHTML = '';
-    if (tools.length === 0) {
-        container.innerHTML = `<div style="text-align:center; padding:40px; color:var(--text-muted); grid-column:1/-1;">لا توجد أدوات متطابقة مع التصنيف المحدد</div>`;
+    while (container.firstChild) container.removeChild(container.firstChild);
+
+    if (!Array.isArray(tools) || tools.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-grid-state';
+        empty.textContent = 'لا توجد أدوات متطابقة مع التصنيف المحدد';
+        container.appendChild(empty);
         return;
     }
 
     tools.forEach(tool => {
         const card = document.createElement('div');
         card.className = 'tool-card';
-        card.setAttribute('data-category', tool.category);
-        card.innerHTML = `
-            <div>
-                <div class="tool-top">
-                    <h3 class="tool-name">${tool.name}</h3>
-                    <span class="tool-category-badge">${tool.categoryName}</span>
-                </div>
-                <p class="tool-desc">${tool.description}</p>
-            </div>
-            <div style="border-top:1px solid rgba(255,255,255,0.06); padding-top:16px; display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.8rem; color:var(--text-muted);">${tool.badge || 'أداة معتمدة'}</span>
-                <a href="${tool.url}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding:8px 16px; font-size:0.88rem;">
-                    <i class="fas fa-external-link-alt"></i> الموقع الرسمي
-                </a>
-            </div>
-        `;
+        card.setAttribute('data-category', tool.category || '');
+
+        const bodyWrap = document.createElement('div');
+        const top = document.createElement('div');
+        top.className = 'tool-top';
+
+        const name = document.createElement('h3');
+        name.className = 'tool-name';
+        name.textContent = tool.name || '';
+
+        const catBadge = document.createElement('span');
+        catBadge.className = 'tool-category-badge';
+        catBadge.textContent = tool.categoryName || tool.category || '';
+
+        top.appendChild(name);
+        top.appendChild(catBadge);
+
+        const desc = document.createElement('p');
+        desc.className = 'tool-desc';
+        desc.textContent = tool.description || '';
+
+        bodyWrap.appendChild(top);
+        bodyWrap.appendChild(desc);
+
+        const footer = document.createElement('div');
+        footer.className = 'tool-card-footer';
+
+        const badge = document.createElement('span');
+        badge.className = 'tool-card-badge-text';
+        badge.textContent = tool.badge || 'أداة معتمدة';
+
+        const safeHref = ArabSecSecurity.sanitizeUrl(tool.url, { fallback: '#' });
+        const link = document.createElement('a');
+        link.className = 'btn btn-outline tool-card-link';
+        link.href = safeHref;
+        if (safeHref !== '#') {
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+        }
+        link.appendChild(ArabSecSecurity.createIcon('fas fa-external-link-alt'));
+        link.appendChild(document.createTextNode(' الموقع الرسمي'));
+
+        footer.appendChild(badge);
+        footer.appendChild(link);
+
+        card.appendChild(bodyWrap);
+        card.appendChild(footer);
         container.appendChild(card);
     });
 }
 
-// فلترة الأدوات بالتبويبات
 function initToolsFilter(container) {
     const filterBtns = document.querySelectorAll('.filter-btn');
     filterBtns.forEach(btn => {
@@ -402,14 +483,9 @@ function initToolsFilter(container) {
             filterBtns.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             const cat = btn.getAttribute('data-filter');
-            const latestTools = (getSiteData().tools || []);
-
-            if (cat === 'all') {
-                renderTools(container, latestTools);
-            } else {
-                const filtered = latestTools.filter(t => t.category === cat);
-                renderTools(container, filtered);
-            }
+            const latestTools = Array.isArray(getSiteData().tools) ? getSiteData().tools : [];
+            const filtered = cat === 'all' ? latestTools : latestTools.filter(t => t.category === cat);
+            renderTools(container, filtered);
         });
     });
 }

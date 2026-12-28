@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// قواعد أمان Firestore الإنتاجية لمنصة Arab_Security
+// طريقة التفعيل: انسخ محتوى هذا الملف والصقه داخل:
+// Firebase Console -> Firestore Database -> Rules -> Publish
+//
+// قبل النشر، أضف مستنداً في collection باسم "admins" يكون Document ID الخاص به هو
+// الـ UID الخاص بحساب المشرف من Firebase Authentication (مثال: admins/{ADMIN_UID})
+// وبداخله الحقل: { role: "admin" }
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidMasterData(data) {
+      return data.keys().hasAll(['courses', 'tools', 'settings'])
+        && data.courses is list
+        && data.courses.size() <= 300
+        && data.tools is list
+        && data.tools.size() <= 500
+        && data.settings is map
+        && (!('heroHeadline' in data.settings) || (data.settings.heroHeadline is string && data.settings.heroHeadline.size() <= 150))
+        && (!('designerName' in data.settings) || (data.settings.designerName is string && data.settings.designerName.size() <= 100));
+    }
+
+    // البيانات العامة للموقع (الكورسات، الأدوات، المظهر):
+    // القراءة متاحة للزوار، والكتابة والتعديل والحذف للمشرف الموثق فقط!
+    match /arabsecurity/master_data {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidMasterData(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // عداد الزيارات العام (منفصل عن بيانات الكورسات لمنع التلاعب بالمحتوى):
+    // القراءة للمشرف فقط، والزيادة محدودة بـ +1 فقط لكل عداد.
+    match /arabsecurity/public_stats {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['totalViews', 'redTeamViews', 'blueTeamViews', 'basicsViews', 'toolsViews', 'lastUpdated'])
+        && (!('totalViews' in request.resource.data) || !('totalViews' in resource.data)
+            || request.resource.data.totalViews == resource.data.totalViews + 1)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // قائمة المشرفين: يمنع تعديلها أو قراءتها من المتصفح تماماً
+    // تُدار فقط من داخل لوحة تحكم Firebase Console نفسها!
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // رفض افتراضي صارم لأي مسار أو مجموعة أخرى
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

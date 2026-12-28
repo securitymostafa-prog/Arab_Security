@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' https: data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://www.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>الدعم الفني والتواصل | Arab_Security</title>
     <meta name="description" content="تواصل مع فريق منصة Arab_Security للدعم والاستفسارات حول دورات وأدوات الأمن السيبراني.">
     <meta property="og:site_name" content="Arab_Security">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/images/favicon-192.png">
     <link rel="icon" type="image/png" sizes="48x48" href="assets/images/favicon-48.png">
@@ -118,18 +121,18 @@
                 يمكنك ملء النموذج التالي وسيصل إشعار فوري لفريق العمل
             </p>
 
-            <form id="contactForm" onsubmit="handleSupportSubmit(event)">
+            <form id="contactForm" novalidate>
                 <div class="form-group">
-                    <label class="form-label">الاسم الكامل</label>
-                    <input type="text" class="form-control" required placeholder="مثال: أحمد عبد الله">
+                    <label class="form-label" for="contactName">الاسم الكامل</label>
+                    <input type="text" id="contactName" class="form-control" required maxlength="100" placeholder="مثال: أحمد عبد الله">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">بريدك الإلكتروني</label>
-                    <input type="email" class="form-control" required placeholder="name@example.com" style="direction:ltr; text-align:right;">
+                    <label class="form-label" for="contactEmail">بريدك الإلكتروني</label>
+                    <input type="email" id="contactEmail" class="form-control" required maxlength="254" placeholder="name@example.com" style="direction:ltr; text-align:right;">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">المسار أو الموضوع</label>
-                    <select class="form-control" style="background:#0d061a;">
+                    <label class="form-label" for="contactTopic">المسار أو الموضوع</label>
+                    <select id="contactTopic" class="form-control" style="background:#0d061a;">
                         <option>استفسار حول مسار الريد تيم</option>
                         <option>استفسار حول مسار البلو تيم</option>
                         <option>استفسار حول مسار الأساسيات</option>
@@ -138,8 +141,8 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">نص الرسالة</label>
-                    <textarea class="form-control" rows="4" required placeholder="اكتب استفسارك بالتفصيل هنا..."></textarea>
+                    <label class="form-label" for="contactMessage">نص الرسالة</label>
+                    <textarea id="contactMessage" class="form-control" rows="4" required maxlength="2000" placeholder="اكتب استفسارك بالتفصيل هنا..."></textarea>
                 </div>
                 <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; font-size:1rem;">
                     <i class="fas fa-paper-plane"></i> إرسال الاستفسار الآن
@@ -167,17 +170,12 @@
 
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="js/security.js"></script>
     <script src="js/firebase-config.js"></script>
     <script src="js/admin-config.js"></script>
     <script src="js/default-data.js"></script>
     <script src="js/site-data.js"></script>
     <script src="js/main.js"></script>
-    <script>
-        function handleSupportSubmit(e) {
-            e.preventDefault();
-            showToast("تم استلام رسالتك بنجاح! سيتم التواصل معك عبر البريد الإلكتروني في أقرب وقت.");
-            document.getElementById('contactForm').reset();
-        }
-    </script>
+    <script src="js/support.js"></script>
 </body>
 </html>

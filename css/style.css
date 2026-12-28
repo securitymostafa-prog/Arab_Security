@@ -58,26 +58,82 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* ==================== خلفية كالي لينكس المتدرجة والمدمجة الواضحة ==================== */
+/* ==================== خلفية كالي لينكس المتدرجة والمتجاوبة لجميع الأجهزة ==================== */
 .site-dynamic-bg {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
-    height: 100%;
+    height: 100vh;
+    height: 100lvh;
     z-index: -2;
-    background-image: 
-        /* تظليل خفيف وناعم للأطراف فقط لإبقاء تنين كالي والكتابة والألوان واضحة وزاهية */
-        radial-gradient(ellipse at center, rgba(14, 8, 26, 0.25) 0%, rgba(8, 4, 15, 0.50) 65%, rgba(5, 2, 10, 0.82) 100%),
-        /* لمسة بنفسجية شفافة جداً للدمج الهادئ دون حجب الصورة */
-        linear-gradient(180deg, rgba(7, 4, 13, 0.30) 0%, rgba(20, 10, 38, 0.15) 50%, rgba(6, 3, 11, 0.60) 100%),
-        /* صورة كالي لينكس الأصلية */
+    background-color: #0b0816;
+    background-image:
+        radial-gradient(ellipse at center, rgba(14, 8, 26, 0.22) 0%, rgba(8, 4, 15, 0.48) 65%, rgba(5, 2, 10, 0.80) 100%),
+        linear-gradient(180deg, rgba(7, 4, 13, 0.28) 0%, rgba(20, 10, 38, 0.14) 50%, rgba(6, 3, 11, 0.58) 100%),
         url('../assets/images/kali-bg.jpg');
-    background-position: center center;
+    background-position: 38% center;
     background-size: cover;
     background-repeat: no-repeat;
-    background-attachment: fixed;
-    filter: brightness(1.05) contrast(1.1);
+    /* إزالة background-attachment: fixed لإصلاح مشكلة التكبير والاقتصاص على الموبايل والتابلت */
+    filter: brightness(1.04) contrast(1.08);
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+.site-dynamic-bg.bg-preset-kali-emblem {
+    background-image:
+        radial-gradient(ellipse at center, rgba(14, 8, 26, 0.12) 0%, rgba(8, 4, 15, 0.42) 70%, rgba(5, 2, 10, 0.84) 100%),
+        url('../assets/images/kali-bg.jpg');
+}
+
+.site-dynamic-bg.bg-preset-cyber-grid {
+    background-image:
+        radial-gradient(circle at 50% 30%, rgba(139, 92, 246, 0.22) 0%, rgba(10, 5, 20, 0.96) 70%),
+        linear-gradient(rgba(139, 92, 246, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(139, 92, 246, 0.08) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    background-position: center center;
+}
+
+/* خلفية مخصصة للتابلت العمودي (لا يختفي تنين كالي أو الشعار) */
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+    .site-dynamic-bg,
+    .site-dynamic-bg.bg-preset-kali-blend,
+    .site-dynamic-bg.bg-preset-kali-emblem {
+        background-image:
+            radial-gradient(ellipse at center, rgba(14, 8, 26, 0.16) 0%, rgba(8, 4, 15, 0.40) 70%, rgba(5, 2, 10, 0.78) 100%),
+            url('../assets/images/kali-bg-tablet.jpg');
+        background-size: cover;
+        background-position: center center;
+    }
+}
+
+/* خلفية مخصصة للهواتف العمودية (إظهار التنين والشعار كاملين بدون أي قص) */
+@media (max-width: 767px) and (orientation: portrait) {
+    .site-dynamic-bg,
+    .site-dynamic-bg.bg-preset-kali-blend,
+    .site-dynamic-bg.bg-preset-kali-emblem {
+        background-image:
+            radial-gradient(ellipse at center, rgba(14, 8, 26, 0.14) 0%, rgba(8, 4, 15, 0.38) 72%, rgba(5, 2, 10, 0.76) 100%),
+            url('../assets/images/kali-bg-mobile.jpg');
+        background-size: cover;
+        background-position: center center;
+    }
+}
+
+/* هواتف بوضع أفقي (ارتفاع قصير): contain لمنع أي اقتصاص */
+@media (max-height: 520px) and (orientation: landscape) {
+    .site-dynamic-bg,
+    .site-dynamic-bg.bg-preset-kali-blend,
+    .site-dynamic-bg.bg-preset-kali-emblem {
+        background-image:
+            linear-gradient(180deg, rgba(7, 4, 13, 0.25) 0%, rgba(7, 4, 13, 0.55) 100%),
+            url('../assets/images/kali-bg.jpg');
+        background-size: contain;
+        background-position: center center;
+        background-color: #161822;
+    }
 }
 
 /* طبقة سايبر ناعمة جداً */
@@ -474,7 +530,7 @@ body {
 /* بطاقات المزايا والقيمة المضافة (Clean Highlights on Home) */
 .features-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     gap: 24px;
     margin-top: 60px;
 }
@@ -569,8 +625,8 @@ body {
 
 .tracks-container {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 30px;
+    grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+    gap: 28px;
     margin-top: 30px;
 }
 
@@ -843,8 +899,8 @@ body {
 
 .tools-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-    gap: 26px;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 24px;
 }
 
 .tool-card {
@@ -903,7 +959,7 @@ body {
 /* ==================== صفحة الدعم وحول ==================== */
 .support-cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: 24px;
     margin-bottom: 40px;
 }
@@ -942,6 +998,9 @@ body {
     color: #ffffff;
     direction: ltr;
     display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     margin-bottom: 16px;
     font-family: monospace;
 }
@@ -1095,40 +1154,362 @@ body {
     opacity: 1;
 }
 
-/* التجاوب مع مختلف الشاشات (Responsive) */
+/* ==================== أنماط آمنة لعناصر JS الديناميكية ==================== */
+.search-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.search-item-icon {
+    color: var(--primary-purple);
+}
+
+.search-item-icon-neon {
+    color: var(--neon-purple);
+    font-size: 1.2rem;
+}
+
+.search-item-title-white {
+    color: #ffffff;
+}
+
+.search-item-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.search-item-cat {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.search-empty-state {
+    padding: 16px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.course-status-badge {
+    background: rgba(139, 92, 246, 0.15);
+    color: var(--neon-purple);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    white-space: nowrap;
+}
+
+.tool-card-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.tool-card-badge-text {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.tool-card-link {
+    padding: 8px 16px;
+    font-size: 0.88rem;
+}
+
+.empty-grid-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    grid-column: 1 / -1;
+}
+
+.toast-error {
+    border-color: rgba(239, 68, 68, 0.65);
+    background: #24101a;
+}
+
+/* ==================== التجاوب الشامل مع جميع أحجام الشاشات ==================== */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+img, svg {
+    max-width: 100%;
+    height: auto;
+}
+
+@media (max-width: 1200px) {
+    .main-wrapper {
+        padding: 32px 20px 64px 20px;
+    }
+    .hero-title {
+        font-size: 2.8rem;
+    }
+}
+
 @media (max-width: 900px) {
+    .nav-container {
+        padding: 12px 16px;
+        gap: 10px;
+    }
+
+    .brand-logo {
+        font-size: 1.35rem;
+        gap: 10px;
+    }
+
     .nav-links {
         display: none;
         position: absolute;
         top: 100%;
         left: 0;
         right: 0;
-        background: #0d061a;
+        background: rgba(11, 6, 22, 0.98);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
         flex-direction: column;
-        padding: 24px;
+        padding: 18px 16px 22px 16px;
+        gap: 8px;
         border-bottom: 1px solid var(--border-color);
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
+        max-height: calc(100vh - 70px);
+        overflow-y: auto;
     }
-    
+
     .nav-links.active {
         display: flex;
     }
-    
+
+    .nav-item a {
+        width: 100%;
+        padding: 12px 16px;
+        min-height: 44px;
+    }
+
+    .nav-item a.active::after {
+        display: none;
+    }
+
     .mobile-menu-btn {
-        display: block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: rgba(139, 92, 246, 0.12);
+        border: 1px solid var(--border-color);
     }
-    
+
+    .search-kbd {
+        display: none;
+    }
+
+    .hero-section {
+        padding: 40px 0 48px 0;
+    }
+
     .hero-title {
-        font-size: 2.3rem;
+        font-size: 2.2rem;
     }
-    
+
+    .hero-subtitle {
+        font-size: 1.05rem;
+    }
+
+    .page-title {
+        font-size: 2rem;
+    }
+
+    .page-subtitle {
+        font-size: 1rem;
+    }
+
     .designer-showcase {
         flex-direction: column;
         text-align: center;
+        padding: 28px 20px;
+        gap: 20px;
     }
-    
+
     .footer-container {
         flex-direction: column;
         text-align: center;
+        gap: 16px;
+    }
+
+    .footer-links {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+    }
+}
+
+@media (max-width: 640px) {
+    body {
+        font-size: 15px;
+    }
+
+    .main-wrapper {
+        padding: 24px 14px 56px 14px;
+    }
+
+    .hero-title {
+        font-size: 1.78rem;
+        line-height: 1.35;
+    }
+
+    .hero-badge {
+        font-size: 0.78rem;
+        padding: 6px 14px;
+        max-width: 100%;
+    }
+
+    .hero-subtitle {
+        font-size: 0.96rem;
+        margin-bottom: 26px;
+    }
+
+    .hero-cta-group {
+        flex-direction: column;
+        width: 100%;
+        gap: 12px;
+    }
+
+    .hero-cta-group .btn {
+        width: 100%;
+        font-size: 0.98rem !important;
+        padding: 13px 20px !important;
+        min-height: 48px;
+    }
+
+    .course-card {
+        padding: 20px 16px;
+    }
+
+    .course-title {
+        font-size: 1.18rem;
+    }
+
+    .course-details-grid {
+        grid-template-columns: 1fr;
+        padding: 14px;
+    }
+
+    .course-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .course-actions .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .section-level-badge {
+        font-size: 0.98rem;
+        padding: 7px 14px;
+        max-width: 100%;
+    }
+
+    .tools-filter-bar {
+        gap: 8px;
+        margin-bottom: 26px;
+    }
+
+    .filter-btn {
+        padding: 8px 14px;
+        font-size: 0.85rem;
+        min-height: 40px;
+    }
+
+    .tool-card,
+    .track-card,
+    .email-card,
+    .feature-box {
+        padding: 22px 18px;
+    }
+
+    .tool-top {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .tool-name {
+        font-size: 1.25rem;
+    }
+
+    .search-modal {
+        padding-top: 60px;
+        align-items: flex-start;
+    }
+
+    .search-box {
+        width: 94%;
+    }
+
+    .search-hint {
+        flex-direction: column;
+        gap: 4px;
+        text-align: center;
+    }
+
+    .toast-notice {
+        max-width: calc(100vw - 24px);
+        width: max-content;
+        padding: 10px 18px;
+        font-size: 0.86rem;
+        bottom: 18px;
+        text-align: center;
+    }
+}
+
+@media (max-width: 420px) {
+    .brand-logo {
+        font-size: 1.18rem;
+        gap: 8px;
+    }
+
+    .brand-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 0.98rem;
+    }
+
+    .search-trigger-btn span:not(.search-kbd) {
+        display: none;
+    }
+
+    .search-trigger-btn {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+    }
+
+    .hero-title {
+        font-size: 1.55rem;
+    }
+
+    .page-title {
+        font-size: 1.65rem;
+    }
+
+    .email-card > div:last-child {
+        flex-direction: column;
+    }
+
+    .email-card .btn,
+    .email-card .copy-btn {
+        width: 100%;
+        justify-content: center;
     }
 }

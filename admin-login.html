@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' https: data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://www.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="robots" content="noindex, nofollow">
     <title>تسجيل دخول الإدارة | Arab_Security Admin Gate</title>
-    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/images/favicon-192.png">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="icon" type="image/png" sizes="48x48" href="assets/images/favicon-48.png">
-    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/images/favicon-192.png">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/admin.css">
@@ -21,78 +24,55 @@
             <i class="fas fa-user-lock"></i>
         </div>
 
-        <h1 class="login-title">بوابة الإدارة السرية</h1>
-        <p class="login-subtitle">منطقة محمية لمشرفي ومطوري منصة Arab_Security</p>
+        <h1 class="login-title">بوابة الإدارة المحمية</h1>
+        <p class="login-subtitle">تسجيل دخول موثّق عبر Firebase Authentication لمشرفي Arab_Security</p>
 
-        <div class="login-alert" id="loginAlert">
+        <div class="login-alert" id="loginAlert" role="alert" aria-live="polite">
             <i class="fas fa-exclamation-triangle"></i>
-            <span id="loginAlertText">اسم المستخدم أو كلمة المرور غير صحيحة!</span>
+            <span id="loginAlertText">بيانات الدخول غير صحيحة!</span>
         </div>
 
-        <form id="adminLoginForm" onsubmit="handleAdminLogin(event)">
+        <form id="adminLoginForm" novalidate>
             <div class="form-group">
-                <label class="form-label">اسم المستخدم</label>
+                <label class="form-label" for="loginEmail">البريد الإلكتروني للمشرف</label>
                 <div class="input-with-icon">
-                    <i class="fas fa-user-shield"></i>
-                    <input type="text" id="loginUsername" class="form-control" required placeholder="أدخل اسم المستخدم" autocomplete="username">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="loginEmail" class="form-control" required placeholder="admin@example.com" autocomplete="username" style="direction:ltr; text-align:right;" maxlength="254">
                 </div>
             </div>
 
             <div class="form-group">
-                <label class="form-label">كلمة المرور</label>
+                <label class="form-label" for="loginPassword">كلمة المرور</label>
                 <div class="input-with-icon">
                     <i class="fas fa-key"></i>
-                    <input type="password" id="loginPassword" class="form-control" required placeholder="أدخل كلمة المرور" autocomplete="current-password">
+                    <input type="password" id="loginPassword" class="form-control" required placeholder="أدخل كلمة المرور" autocomplete="current-password" maxlength="128">
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; margin-top:10px; font-size:1.05rem;">
-                <i class="fas fa-arrow-right-to-bracket"></i> تسجيل الدخول للوحة التحكم
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%; padding:14px; margin-top:10px; font-size:1.05rem;">
+                تسجيل الدخول للوحة التحكم
+            </button>
+
+            <button type="button" id="forgotPasswordBtn" class="login-reset-link">
+                نسيت كلمة المرور؟ إرسال رابط إعادة التعيين
             </button>
         </form>
 
-        <div style="margin-top:24px; padding-top:18px; border-top:1px solid rgba(255, 255, 255, 0.08);">
-            <a href="index.html" style="color:var(--text-secondary); text-decoration:none; font-size:0.88rem; display:inline-flex; align-items:center; gap:8px;">
+        <div class="login-footer-link">
+            <a href="index.html">
                 <i class="fas fa-arrow-right"></i> العودة إلى الموقع الرئيسي
             </a>
         </div>
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="js/security.js"></script>
     <script src="js/firebase-config.js"></script>
     <script src="js/admin-config.js"></script>
     <script src="js/default-data.js"></script>
     <script src="js/site-data.js"></script>
-    <script>
-        function handleAdminLogin(e) {
-            e.preventDefault();
-            const userInput = document.getElementById('loginUsername').value.trim();
-            const passInput = document.getElementById('loginPassword').value.trim();
-            const alertBox = document.getElementById('loginAlert');
-            const alertText = document.getElementById('loginAlertText');
-
-            // التحقق من صحة الدخول (يعمل بكلمة مرور الكود وبكلمة مرور الموقع معاً!)
-            if (validateAdminCredentials(userInput, passInput)) {
-                // حفظ حالة الدخول
-                sessionStorage.setItem('arabsec_admin_authenticated', 'true');
-                alertBox.style.display = 'block';
-                alertBox.style.background = 'rgba(34, 197, 94, 0.15)';
-                alertBox.style.borderColor = 'rgba(34, 197, 94, 0.4)';
-                alertBox.style.color = '#86efac';
-                alertText.textContent = 'تم التحقق بنجاح! جاري توجيهك إلى لوحة التحكم...';
-                
-                setTimeout(() => {
-                    window.location.href = 'admin.html';
-                }, 600);
-            } else {
-                alertBox.style.display = 'block';
-                alertBox.style.background = 'rgba(239, 68, 68, 0.15)';
-                alertBox.style.borderColor = 'rgba(239, 68, 68, 0.35)';
-                alertBox.style.color = '#fca5a5';
-                alertText.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
-            }
-        }
-    </script>
+    <script src="js/admin-login.js"></script>
 </body>
 </html>
