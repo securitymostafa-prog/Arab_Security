@@ -280,8 +280,8 @@ function applyThemeCustomizations() {
     // تطبيق نمط الخلفية بأمان عبر classes لتظل Media Queries الخاصة بالموبايل والتابلت فعالة 100%!
     const bgContainer = document.querySelector('.site-dynamic-bg');
     if (bgContainer) {
-        bgContainer.classList.remove('bg-preset-kali-blend', 'bg-preset-kali-emblem', 'bg-preset-cyber-grid', 'bg-preset-custom');
-        bgContainer.classList.add('bg-preset-' + (settings.bgType || 'kali-blend'));
+        bgContainer.classList.remove('bg-preset-websec', 'bg-preset-kali-blend', 'bg-preset-kali-emblem', 'bg-preset-cyber-grid', 'bg-preset-custom');
+        bgContainer.classList.add('bg-preset-' + (settings.bgType || 'websec'));
 
         const safeBgUrl = (settings.bgType === 'custom' && typeof ArabSecSecurity !== 'undefined')
             ? ArabSecSecurity.sanitizeImageUrl(settings.customBgUrl)

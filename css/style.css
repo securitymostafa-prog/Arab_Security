@@ -58,7 +58,7 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* ==================== خلفية كالي لينكس المتدرجة والمتجاوبة لجميع الأجهزة ==================== */
+/* ==================== خلفية أمن تطبيقات الويب (Web AppSec) المتجاوبة لجميع الأجهزة ==================== */
 .site-dynamic-bg {
     position: fixed;
     top: 0;
@@ -67,6 +67,26 @@ body {
     height: 100vh;
     height: 100lvh;
     z-index: -2;
+    background-color: #07040d;
+    background-image:
+        radial-gradient(ellipse at center, rgba(7, 4, 13, 0.10) 0%, rgba(7, 4, 13, 0.28) 70%, rgba(5, 2, 10, 0.55) 100%),
+        url('../assets/images/websec-bg.jpg');
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    transform: translateZ(0);
+    will-change: transform;
+}
+
+.site-dynamic-bg.bg-preset-websec {
+    background-image:
+        radial-gradient(ellipse at center, rgba(7, 4, 13, 0.10) 0%, rgba(7, 4, 13, 0.28) 70%, rgba(5, 2, 10, 0.55) 100%),
+        url('../assets/images/websec-bg.jpg');
+    background-position: center center;
+    background-size: cover;
+}
+
+.site-dynamic-bg.bg-preset-kali-blend {
     background-color: #0b0816;
     background-image:
         radial-gradient(ellipse at center, rgba(14, 8, 26, 0.22) 0%, rgba(8, 4, 15, 0.48) 65%, rgba(5, 2, 10, 0.80) 100%),
@@ -74,17 +94,16 @@ body {
         url('../assets/images/kali-bg.jpg');
     background-position: 38% center;
     background-size: cover;
-    background-repeat: no-repeat;
-    /* إزالة background-attachment: fixed لإصلاح مشكلة التكبير والاقتصاص على الموبايل والتابلت */
     filter: brightness(1.04) contrast(1.08);
-    transform: translateZ(0);
-    will-change: transform;
 }
 
 .site-dynamic-bg.bg-preset-kali-emblem {
+    background-color: #0b0816;
     background-image:
         radial-gradient(ellipse at center, rgba(14, 8, 26, 0.12) 0%, rgba(8, 4, 15, 0.42) 70%, rgba(5, 2, 10, 0.84) 100%),
         url('../assets/images/kali-bg.jpg');
+    background-position: 38% center;
+    background-size: cover;
 }
 
 .site-dynamic-bg.bg-preset-cyber-grid {
@@ -96,9 +115,16 @@ body {
     background-position: center center;
 }
 
-/* خلفية مخصصة للتابلت العمودي (لا يختفي تنين كالي أو الشعار) */
+/* نسخ مخصصة للتابلت العمودي (بدون أي قص) */
 @media (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
     .site-dynamic-bg,
+    .site-dynamic-bg.bg-preset-websec {
+        background-image:
+            radial-gradient(ellipse at center, rgba(7, 4, 13, 0.10) 0%, rgba(7, 4, 13, 0.26) 72%, rgba(5, 2, 10, 0.52) 100%),
+            url('../assets/images/websec-bg-tablet.jpg');
+        background-size: cover;
+        background-position: center center;
+    }
     .site-dynamic-bg.bg-preset-kali-blend,
     .site-dynamic-bg.bg-preset-kali-emblem {
         background-image:
@@ -109,9 +135,16 @@ body {
     }
 }
 
-/* خلفية مخصصة للهواتف العمودية (إظهار التنين والشعار كاملين بدون أي قص) */
+/* نسخ مخصصة للهواتف العمودية (بدون أي قص) */
 @media (max-width: 767px) and (orientation: portrait) {
     .site-dynamic-bg,
+    .site-dynamic-bg.bg-preset-websec {
+        background-image:
+            radial-gradient(ellipse at center, rgba(7, 4, 13, 0.08) 0%, rgba(7, 4, 13, 0.26) 74%, rgba(5, 2, 10, 0.52) 100%),
+            url('../assets/images/websec-bg-mobile.jpg');
+        background-size: cover;
+        background-position: center center;
+    }
     .site-dynamic-bg.bg-preset-kali-blend,
     .site-dynamic-bg.bg-preset-kali-emblem {
         background-image:
@@ -125,6 +158,13 @@ body {
 /* هواتف بوضع أفقي (ارتفاع قصير): contain لمنع أي اقتصاص */
 @media (max-height: 520px) and (orientation: landscape) {
     .site-dynamic-bg,
+    .site-dynamic-bg.bg-preset-websec {
+        background-image:
+            linear-gradient(180deg, rgba(7, 4, 13, 0.18) 0%, rgba(7, 4, 13, 0.40) 100%),
+            url('../assets/images/websec-bg.jpg');
+        background-size: cover;
+        background-position: center center;
+    }
     .site-dynamic-bg.bg-preset-kali-blend,
     .site-dynamic-bg.bg-preset-kali-emblem {
         background-image:

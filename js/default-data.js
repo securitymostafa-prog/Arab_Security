@@ -26,7 +26,7 @@ const DEFAULT_SITE_DATA = {
         secondaryColor: "#6d28d9",
         accentColor: "#a855f7",
         bgColor: "#090514",
-        bgType: "kali-blend", // 'kali-blend', 'kali-emblem', 'cyber-grid', 'custom'
+        bgType: "websec", // 'websec', 'kali-blend', 'kali-emblem', 'cyber-grid', 'custom'
         customBgUrl: ""
     },
 

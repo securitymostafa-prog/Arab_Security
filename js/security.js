@@ -40,7 +40,7 @@ const ArabSecSecurity = (function () {
     const ALLOWED_TRACKS = new Set(['red-team', 'blue-team', 'basics']);
     const ALLOWED_LEVELS = new Set(['beginner', 'intermediate', 'advanced', 'step-1', 'step-2', 'step-3', 'step-4']);
     const ALLOWED_TOOL_CATS = new Set(['web', 'network', 'osint', 'wireless', 'passwords']);
-    const ALLOWED_BG_TYPES = new Set(['kali-blend', 'kali-emblem', 'cyber-grid', 'custom']);
+    const ALLOWED_BG_TYPES = new Set(['websec', 'kali-blend', 'kali-emblem', 'cyber-grid', 'custom']);
     const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
     function escapeHtml(value) {
@@ -224,7 +224,7 @@ const ArabSecSecurity = (function () {
     function sanitizeSettingsObject(settings, fallback = {}) {
         const src = (settings && typeof settings === 'object') ? settings : {};
         const fb = (fallback && typeof fallback === 'object') ? fallback : {};
-        const bgType = ALLOWED_BG_TYPES.has(src.bgType) ? src.bgType : (ALLOWED_BG_TYPES.has(fb.bgType) ? fb.bgType : 'kali-blend');
+        const bgType = ALLOWED_BG_TYPES.has(src.bgType) ? src.bgType : (ALLOWED_BG_TYPES.has(fb.bgType) ? fb.bgType : 'websec');
         const customBgUrl = sanitizeImageUrl(src.customBgUrl || '');
         const email1 = sanitizeText(src.supportEmail1 ?? fb.supportEmail1 ?? '', 254);
         const email2 = sanitizeText(src.supportEmail2 ?? fb.supportEmail2 ?? '', 254);

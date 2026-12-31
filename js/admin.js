@@ -587,7 +587,7 @@ function initThemeCustomizer() {
     if (bgInput) bgInput.value = settings.bgColor || '#07040d';
     if (customBgUrlInput) customBgUrlInput.value = settings.customBgUrl || '';
 
-    let selectedBgType = settings.bgType || 'kali-blend';
+    let selectedBgType = settings.bgType || 'websec';
     bgPresets.forEach(preset => {
         if (preset.getAttribute('data-bg-preset') === selectedBgType) {
             preset.classList.add('selected');
